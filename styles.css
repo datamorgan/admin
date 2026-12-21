@@ -204,7 +204,7 @@ body.sidebar-collapsed .app-shell {
       rgba(255, 255, 255, 0) 62%
     );
   transform: translateX(-45%) rotate(0deg);
-  animation: topjituShine 2.8s ease-in-out infinite;
+  animation: lalatogelShine 2.8s ease-in-out infinite;
   pointer-events: none;
   mix-blend-mode: screen;
   filter: blur(0.25px);
@@ -219,11 +219,11 @@ body.sidebar-collapsed .app-shell {
     radial-gradient(circle at 82% 62%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 44%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%);
   opacity: 0.66;
-  animation: topjituBreath 3.6s ease-in-out infinite;
+  animation: lalatogelBreath 3.6s ease-in-out infinite;
   pointer-events: none;
 }
 
-@keyframes topjituShine {
+@keyframes lalatogelShine {
   0% {
     transform: translateX(-55%) rotate(0deg);
     opacity: 0;
@@ -244,7 +244,7 @@ body.sidebar-collapsed .app-shell {
   }
 }
 
-@keyframes topjituBreath {
+@keyframes lalatogelBreath {
   0%,
   100% {
     opacity: 0.48;
