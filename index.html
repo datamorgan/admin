@@ -90,29 +90,14 @@
         <button class="nav-btn" data-tab="historyWITHDRAWpga" data-full-label="HISTORY WITHDRAW PGA" data-short-label="HWP">HISTORY WITHDRAW PGA</button>
       </nav>
 
-      
-<div class="sidebar-controls">
-  <div class="settings-panel glass" id="settingsPanel">
-
-    <button class="mode-switch" id="toggleThemeBtn"
-      type="button" aria-label="Ganti dark atau light mode">
-
-      <span class="mode-icon" id="toggleThemeIcon">
-        <svg viewBox="0 0 24 24">
-          <path d="M21 12.8A9 9 0 0 1 11.2 3
-          9 9 0 1 0 21 12.8Z"/>
-        </svg>
-      </span>
-
-      <span class="mode-label">Mode</span>
-
-      <span class="mode-arrow"></span>
-
-    </button>
-
-  </div>
-</div>
-
+      <div class="sidebar-controls">
+        <div class="settings-panel glass" id="settingsPanel">
+          <button class="settings-action-btn glass" id="toggleThemeBtn" type="button" aria-label="Ganti dark atau light mode">
+            <span class="theme-icon moon-icon" id="toggleThemeIcon"></span>
+          </button>
+          <label class="settings-action-btn glass color-switch" aria-label="Warna custom">
+            <input id="accentColorInput" type="color" value="#f5d15f" />
+            <span class="color-icon"></span>
           </label>
         </div>
       </div>
