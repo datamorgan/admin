@@ -361,28 +361,6 @@ body.sidebar-collapsed .app-shell {
   padding-top: 8px;
 }
 
-.color-switch {
-  width: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-  position: relative;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.color-switch input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .color-icon {
   width: 18px;
   height: 18px;
