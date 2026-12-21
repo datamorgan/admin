@@ -361,6 +361,28 @@ body.sidebar-collapsed .app-shell {
   padding-top: 8px;
 }
 
+.color-switch {
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.color-switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .color-icon {
   width: 18px;
   height: 18px;
@@ -1364,31 +1386,74 @@ body[data-theme="light"] *::-webkit-scrollbar-thumb {
     padding: 14px;
   }
 
-  .card,
-  .sidebar {
-    padding: 16px;
-    border-radius: 20px;
-  }
+ 
+/* ===== MODE DARK / LIGHT BARU ===== */
 
-  .sidebar-topbar {
-    flex-wrap: wrap;
-  }
+.settings-panel {
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 100%;
+}
 
-  .sidebar-controls {
-    justify-content: flex-start;
-  }
+.mode-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow:
+    5px 5px 12px rgba(0,0,0,.12),
+    -5px -5px 12px rgba(255,255,255,.04);
+  transition: .3s ease;
+}
 
-  .section-head {
-    flex-direction: column;
-  }
+.mode-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--panel-strong);
+}
 
-  th,
-  td {
-    padding: 12px 14px;
-  }
+.mode-icon svg {
+  width: 23px;
+  height: 23px;
+  fill: currentColor;
+}
 
-  .actions .btn {
-    width: 100%;
-    min-width: 100%;
-  }
+.mode-label {
+  flex: 1;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mode-arrow {
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-top: -5px;
+  opacity: .6;
+}
+
+.mode-switch:hover {
+  transform: translateY(-2px);
+}
+
+body[data-theme="light"] .mode-switch {
+  background: rgba(255,255,255,.75);
+  color: #17202f;
+  border-color: rgba(255,255,255,.9);
 }
