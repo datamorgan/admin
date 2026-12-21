@@ -190,24 +190,41 @@ body.sidebar-collapsed .app-shell {
     0 8px 18px rgba(120, 88, 16, 0.28);
 }
 
+
+.brand-logo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    135deg,
+    #8b42ff 0%,
+    #6D20F5 50%,
+    #4210a8 100%
+  ) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(157, 110, 255, 0.7);
+  border-radius: 18px;
+  box-shadow:
+    0 0 15px rgba(109, 32, 245, 0.35),
+    0 0 30px rgba(109, 32, 245, 0.18);
+}
+
 .brand-logo::before {
   content: "";
   position: absolute;
   inset: -40% -70%;
-  background:
-    linear-gradient(
-      120deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.14) 16%,
-      rgba(255, 255, 255, 0.92) 30%,
-      rgba(255, 255, 255, 0.22) 44%,
-      rgba(255, 255, 255, 0) 62%
-    );
-  transform: translateX(-45%) rotate(0deg);
-  animation: topjituShine 2.8s ease-in-out infinite;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 16%,
+    rgba(255, 255, 255, 0.92) 30%,
+    rgba(255, 255, 255, 0.22) 44%,
+    transparent 62%
+  );
+  transform: translateX(-45%);
+  animation: lalatogelShine 2.8s ease-in-out infinite;
   pointer-events: none;
   mix-blend-mode: screen;
-  filter: blur(0.25px);
 }
 
 .brand-logo::after {
@@ -215,15 +232,51 @@ body.sidebar-collapsed .app-shell {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 18% 35%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 38%),
-    radial-gradient(circle at 82% 62%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 44%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%);
+    radial-gradient(
+      circle at 18% 35%,
+      rgba(255, 255, 255, 0.22),
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 82% 62%,
+      rgba(255, 255, 255, 0.18),
+      transparent 44%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      transparent 55%
+    );
   opacity: 0.66;
-  animation: topjituBreath 3.6s ease-in-out infinite;
+  animation: lalatogelBreath 3.6s ease-in-out infinite;
   pointer-events: none;
 }
 
-@keyframes topjituShine {
+.brand-logo > * {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes lalatogelShine {
+  0% {
+    transform: translateX(-65%);
+  }
+  100% {
+    transform: translateX(65%);
+  }
+}
+
+@keyframes lalatogelBreath {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+
+@keyframes lalatogelShine {
   0% {
     transform: translateX(-55%) rotate(0deg);
     opacity: 0;
@@ -244,7 +297,7 @@ body.sidebar-collapsed .app-shell {
   }
 }
 
-@keyframes topjituBreath {
+@keyframes lalatogelBreath {
   0%,
   100% {
     opacity: 0.48;
