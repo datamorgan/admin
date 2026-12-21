@@ -13,8 +13,8 @@
   --shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
   --glass-highlight: rgba(255, 255, 255, 0.12);
   --glass-lowlight: rgba(255, 255, 255, 0.025);
-  --custom-accent: #00bbff;
-  --custom-accent-rgb: 245, 209, 95;
+  --custom-accent: #6D20F5;
+  --custom-accent-rgb: 109, 32, 245;
   --sidebar-width: 232px;
   --sidebar-collapsed-width: 112px;
 }
