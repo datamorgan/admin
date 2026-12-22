@@ -197,11 +197,11 @@ body.sidebar-collapsed .app-shell {
   background:
     linear-gradient(
       120deg,
-      rgb(255, 255, 255) 0%,
+      rgb(255, 0, 0) 0%,
       rgb(255, 255, 255) 16%,
       rgb(153, 0, 255) 30%,
       rgb(255, 255, 255) 44%,
-      rgb(249, 248, 248) 62%
+      rgb(255, 0, 0) 62%
     );
   transform: translateX(-45%) rotate(0deg);
   animation: lalatogelShine 2.8s ease-in-out infinite;
