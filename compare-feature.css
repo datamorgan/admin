@@ -1618,11 +1618,3 @@ body[data-theme="light"] .compare-status-mismatch {
     min-width: 100%;
   }
 }
-
-/* Paksa aksen abu-abu total — anti JS color picker */
-:root,
-body,
-body[data-theme="light"] {
-  --custom-accent: #b0b0b0 !important;
-  --custom-accent-rgb: 176, 176, 176 !important;
-}
