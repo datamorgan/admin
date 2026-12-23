@@ -362,18 +362,7 @@ body.sidebar-collapsed .app-shell {
 }
 
 .color-switch {
-  width: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-  position: relative;
-  cursor: pointer;
-  overflow: hidden;
+  display: none !important;
 }
 
 .color-switch input {
@@ -498,7 +487,7 @@ body.sidebar-collapsed .sidebar-toggle-icon::after {
   padding: 8px;
   border-radius: 16px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 8px;
   justify-content: center;
   justify-items: center;
@@ -1413,4 +1402,12 @@ body[data-theme="light"] *::-webkit-scrollbar-thumb {
     width: 100%;
     min-width: 100%;
   }
+}
+
+/* Paksa aksen abu-abu total */
+:root,
+body,
+body[data-theme="light"] {
+  --custom-accent: #b0b0b0 !important;
+  --custom-accent-rgb: 176, 176, 176 !important;
 }
