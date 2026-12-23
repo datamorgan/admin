@@ -215,8 +215,8 @@ body.sidebar-collapsed .app-shell {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 18% 35%, rgb(153, 0, 255), rgba(255, 255, 255, 0) 38%),
-    radial-gradient(circle at 82% 62%, rgb(153, 0, 255), rgba(255, 255, 255, 0) 44%),
+    radial-gradient(circle at 18% 35%, rgb(153, 0, 255), rgb(255, 253, 253) 38%),
+    radial-gradient(circle at 82% 62%, rgb(153, 0, 255), rgb(255, 255, 255) 44%),
     linear-gradient(180deg, rgb(153, 0, 255), rgba(255, 255, 255, 0) 55%);
   opacity: 0.66;
   animation: lalatogelBreath 3.6s ease-in-out infinite;
