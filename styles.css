@@ -362,7 +362,18 @@ body.sidebar-collapsed .app-shell {
 }
 
 .color-switch {
-  display: none !important;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
 }
 
 .color-switch input {
@@ -481,15 +492,16 @@ body.sidebar-collapsed .sidebar-toggle-icon::after {
 
 .settings-panel {
   position: static;
-  width: auto;
+  width: fit-content;
   max-width: 100%;
   margin: 0 auto;
   padding: 8px;
   border-radius: 16px;
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   justify-content: center;
-  gap: 0;
+  justify-items: center;
 }
 
 .settings-action-btn {
@@ -1278,15 +1290,13 @@ body.sidebar-collapsed .sidebar-controls {
 }
 
 body.sidebar-collapsed .settings-panel {
-  width: auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   padding: 7px;
-  gap: 0;
+  gap: 7px;
   border-radius: 14px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: center;
+  margin: 0;
 }
 
 body.sidebar-collapsed .nav {
@@ -1309,8 +1319,8 @@ body.sidebar-collapsed .nav-btn {
 
 body.sidebar-collapsed .settings-action-btn,
 body.sidebar-collapsed .color-switch {
-  width: 36px;
-  min-width: 36px;
+  width: 100%;
+  min-width: 0;
   min-height: 34px;
   border-radius: 11px;
 }
@@ -1363,7 +1373,7 @@ body[data-theme="light"] *::-webkit-scrollbar-thumb {
 
   .settings-panel {
     position: static;
-    width: auto;
+    width: 100%;
   }
 
   .cashback-grid {
@@ -1403,12 +1413,4 @@ body[data-theme="light"] *::-webkit-scrollbar-thumb {
     width: 100%;
     min-width: 100%;
   }
-}
-
-/* Paksa aksen abu-abu total */
-:root,
-body,
-body[data-theme="light"] {
-  --custom-accent: #b0b0b0 !important;
-  --custom-accent-rgb: 176, 176, 176 !important;
 }
