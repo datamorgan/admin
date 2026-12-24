@@ -215,9 +215,9 @@ body.sidebar-collapsed .app-shell {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 18% 35%, rgb(153, 0, 255), rgba(255, 255, 255, 0) 38%),
-    radial-gradient(circle at 82% 62%, rgb(153, 0, 255), rgba(255, 255, 255, 0) 44%),
-    linear-gradient(180deg, rgb(153, 0, 255), rgba(255, 255, 255, 0) 55%);
+    radial-gradient(circle at 18% 35%, rgb(255, 255, 255), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 82% 62%, rgb(255, 251, 251), rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, rgb(255, 255, 255), rgba(255, 255, 255, 0) 55%);
   opacity: 0.66;
   animation: lalatogelBreath 3.6s ease-in-out infinite;
   pointer-events: none;
@@ -1413,4 +1413,68 @@ body[data-theme="light"] *::-webkit-scrollbar-thumb {
     width: 100%;
     min-width: 100%;
   }
+}
+
+/* ===== LOGIN GATE ===== */
+.login-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at top left, rgba(var(--custom-accent-rgb), 0.16), transparent 30%),
+    rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.login-gate.hidden {
+  display: none !important;
+}
+
+.login-card {
+  width: min(420px, 100%);
+  border-radius: 24px;
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #000;
+  background: linear-gradient(135deg, #cbcbcb, #e0e0e0, #cbcbcb);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.login-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.login-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login-card .filter-input {
+  min-height: 48px;
+}
+
+.login-card .btn.primary {
+  width: 100%;
+  min-width: 0;
 }
