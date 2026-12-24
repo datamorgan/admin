@@ -459,8 +459,8 @@ function initLoginGate() {
 
   if (!gate) return
 
-  const VALID_USER = "admin"
-  const VALID_PASS = "admin123"
+  const VALID_USER = "morgan7788@gmail.com"
+  const VALID_PASS = "tamiya99"
   const STORAGE_KEY = "xo_login"
 
   function isLoggedIn() {
@@ -486,7 +486,7 @@ function initLoginGate() {
       } catch { }
       unlockGate()
     } else {
-      if (msg) msg.innerHTML = `<div class="message error">Username atau password salah bro 🗿</div>`
+      if (msg) msg.innerHTML = `<div class="message error">USERNAME ATAU PASSWORD LU SALAH TOLOL</div>`
     }
   }
 
