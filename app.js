@@ -16,6 +16,7 @@ const state = {
 
 const $ = (id) => document.getElementById(id)
 
+initLoginGate()
 initInteractionGuards()
 initSidebarState()
 initTheme()
