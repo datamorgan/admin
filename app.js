@@ -460,36 +460,72 @@ function initLoginGate() {
   if (!gate) return
 
   const VALID_USER = "admin"
-  const VALID_PASS = "admin123" // ganti sesuai selera lo bro
+  const VALID_PASS = "admin123"
 
-  let logged = false
-  try {
-    logged = localStorage.getItem("xo_login") === "ok"
-  } catch {
-    logged = false
+  const STORAGE_KEY = "xo_login"
+
+  function isLoggedIn() {
+    try {
+      return sessionStorage.getItem(STORAGE_KEY) === "ok"
+    } catch {
+      return false
+    }
   }
 
-  if (logged) {
+  function lockGate() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY)
+    } catch { }
+    gate.classList.remove("hidden")
+    if (user) user.value = ""
+    if (pass) pass.value = ""
+    if (msg) msg.innerHTML = ""
+  }
+
+  function unlockGate() {
     gate.classList.add("hidden")
+    if (msg) msg.innerHTML = ""
   }
 
-  btn?.addEventListener("click", () => {
+  function doLogin() {
     const u = (user?.value || "").trim()
     const p = (pass?.value || "").trim()
 
     if (u === VALID_USER && p === VALID_PASS) {
       try {
-        localStorage.setItem("xo_login", "ok")
+        sessionStorage.setItem(STORAGE_KEY, "ok")
       } catch { }
-      gate.classList.add("hidden")
-      if (msg) msg.innerHTML = ""
+      unlockGate()
     } else {
       if (msg) msg.innerHTML = `<div class="message error">Username atau password salah bro 🗿</div>`
     }
-  })
+  }
+
+  if (isLoggedIn()) {
+    unlockGate()
+  }
+
+  btn?.addEventListener("click", doLogin)
 
   pass?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") btn?.click()
+    if (e.key === "Enter") doLogin()
+  })
+
+  user?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") pass?.focus()
+  })
+
+  // Auto-lock kalau pindah tab / window blur
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && isLoggedIn()) {
+      lockGate()
+    }
+  })
+
+  window.addEventListener("blur", () => {
+    if (isLoggedIn()) {
+      lockGate()
+    }
   })
 }
 
