@@ -461,7 +461,6 @@ function initLoginGate() {
 
   const VALID_USER = "admin"
   const VALID_PASS = "admin123"
-
   const STORAGE_KEY = "xo_login"
 
   function isLoggedIn() {
@@ -470,16 +469,6 @@ function initLoginGate() {
     } catch {
       return false
     }
-  }
-
-  function lockGate() {
-    try {
-      sessionStorage.removeItem(STORAGE_KEY)
-    } catch { }
-    gate.classList.remove("hidden")
-    if (user) user.value = ""
-    if (pass) pass.value = ""
-    if (msg) msg.innerHTML = ""
   }
 
   function unlockGate() {
@@ -513,19 +502,6 @@ function initLoginGate() {
 
   user?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") pass?.focus()
-  })
-
-  // Auto-lock kalau pindah tab / window blur
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && isLoggedIn()) {
-      lockGate()
-    }
-  })
-
-  window.addEventListener("blur", () => {
-    if (isLoggedIn()) {
-      lockGate()
-    }
   })
 }
 
@@ -596,7 +572,7 @@ function parseWithdraw() {
   const result = []
 
   for (let i = 0; i < lines.length; i += 1) {
-    if (!/^\s*TOPJITU\s*$/.test(lines[i])) continue
+    if (!/^\s*lalatogel\s*$/.test(lines[i])) continue
 
     const block = []
     for (let j = i; j < lines.length && block.length < 50; j += 1) {
