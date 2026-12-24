@@ -448,6 +448,50 @@ function renderTable(bodyId, rows, columns) {
     .join("")
 }
 
+/* ===== LOGIN GATE ===== */
+function initLoginGate() {
+  const gate = $("loginGate")
+  const user = $("loginUser")
+  const pass = $("loginPass")
+  const btn = $("loginBtn")
+  const msg = $("loginMsg")
+
+  if (!gate) return
+
+  const VALID_USER = "admin"
+  const VALID_PASS = "admin123" // ganti sesuai selera lo bro
+
+  let logged = false
+  try {
+    logged = localStorage.getItem("xo_login") === "ok"
+  } catch {
+    logged = false
+  }
+
+  if (logged) {
+    gate.classList.add("hidden")
+  }
+
+  btn?.addEventListener("click", () => {
+    const u = (user?.value || "").trim()
+    const p = (pass?.value || "").trim()
+
+    if (u === VALID_USER && p === VALID_PASS) {
+      try {
+        localStorage.setItem("xo_login", "ok")
+      } catch { }
+      gate.classList.add("hidden")
+      if (msg) msg.innerHTML = ""
+    } else {
+      if (msg) msg.innerHTML = `<div class="message error">Username atau password salah bro 🗿</div>`
+    }
+  })
+
+  pass?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") btn?.click()
+  })
+}
+
 function renderWithdraw() {
   renderTable("withdrawTableBody", state.withdraw, ["bank", "id", "spacer", "amount", "name", "reff"])
   updateStats("withdrawStats", state.withdraw)
