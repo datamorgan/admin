@@ -486,7 +486,7 @@ function initLoginGate() {
       } catch { }
       unlockGate()
     } else {
-      if (msg) msg.innerHTML = `<div class="message error">USERNAME ATAU PASSWORD LU SALAH TOLOL</div>`
+      if (msg) msg.innerHTML = `<div class="message error">SALAH TOLOL</div>`
     }
   }
 
