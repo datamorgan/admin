@@ -91,7 +91,8 @@ $("clearHistoryWdPgaBtn").addEventListener("click", clearHistoryWdPga)
 
 $("parseAdminBtn").addEventListener("click", parseAdmin)
 $("copyAdminBtn").addEventListener("click", () => {
-  copyCustom(state.admin, (row) => `${row.bank}\t${row.id}\t\t${row.amount}\t${row.name}`, "adminMessage")
+  const text = state.admin.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
+  copyText(text, "adminMessage")
 })
 $("clearAdminBtn").addEventListener("click", clearAdmin)
 
@@ -558,9 +559,18 @@ function renderHistoryWdPga() {
 }
 
 function renderAdmin() {
-  renderTable("adminTableBody", state.admin, ["bank", "id", "spacer", "amount", "name"])
-  updateStats("adminStats", state.admin)
-  $("adminResultCard").classList.toggle("hidden", state.admin.length === 0)
+  const rows = state.admin
+  if (!$("adminTableBody")) return
+  $("adminTableBody").innerHTML = rows
+    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
+    .join("")
+
+  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
+  $("adminStats").innerHTML = `
+    <div class="stat"><span>Total Withdraw</span><strong>${rows.length}</strong></div>
+    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+  `
+  $("adminResultCard").classList.toggle("hidden", rows.length === 0)
 }
 
 function renderCashback() {
@@ -1055,52 +1065,73 @@ function parseHistoryWdPgaCsv(csvText) {
 }
 
 function parseAdmin() {
-  const input = $("adminInput").value.trim()
-  if (!input) {
-    showMessage("adminMessage", "Tempel data admin terlebih dahulu.", "error")
-    return
-  }
+  const inputEl = $("adminInput")
+  const tbody = $("adminTableBody")
+  if (!inputEl || !tbody) return
 
-  const lines = input.replace(/\r\n/g, "\n").split("\n")
-  const result = []
-  let current = null
+  const input = inputEl.value
+  tbody.innerHTML = ""
+  state.admin = []
 
-  lines.forEach((line) => {
-    const trimmed = line.trim()
-    if (!trimmed) return
-
-    if (/^\d+\s+\S+/.test(trimmed)) {
-      if (current?.id) result.push(current)
-      current = { id: trimmed.split(/\s+/)[1], bank: "", amount: "", name: "" }
-      return
-    }
-
-    if (!current) return
-
-    if (/^withdraw\b/i.test(trimmed)) {
-      const parts = trimmed.split(/\s+/)
-      current.amount = formatNumber(parseAmount(parts[3] || parts[parts.length - 1] || ""))
-      return
-    }
-
-    if (trimmed.includes(",")) {
-      const parts = trimmed.split(",").map((item) => item.trim())
-      current.bank = parts[0] || current.bank
-      current.name = (parts.slice(2).join(", ") || current.name).toUpperCase()
-    }
-  })
-
-  if (current?.id) result.push(current)
-
-  state.admin = result.filter((row) => row.id)
-  if (state.admin.length === 0) {
+  if (!input.trim()) {
     renderAdmin()
-    showMessage("adminMessage", "Format admin belum cocok dengan parser bawaan.", "error")
+    showMessage("adminMessage", "Tempel data withdraw terlebih dahulu.", "error")
     return
   }
 
-  renderAdmin()
-  showMessage("adminMessage", `${state.admin.length} Withdraw berhasil di parse`)
+  const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
+  let count = 0
+  let sum = 0
+  let html = ""
+
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(/\s+/)
+    if (parts.length >= 2 && !isNaN(parts[0])) {
+      const username = parts.slice(1).join(" ").toLowerCase()
+      let amount = "0"
+      let name = ""
+
+      if (i + 1 < lines.length) {
+        const sParts = lines[i + 1].split(/\s+/)
+        for (let j = 2; j < sParts.length; j++) {
+          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
+            amount = sParts[j]
+            break
+          }
+        }
+      }
+
+      let sIndex = i + 2
+      while (sIndex < lines.length && sIndex < i + 5) {
+        if (lines[sIndex].includes(",")) {
+          const bParts = lines[sIndex].split(",").map((p) => p.trim())
+          if (bParts.length >= 3) name = bParts[2].toUpperCase()
+          break
+        }
+        sIndex++
+      }
+
+      if (username && amount && name) {
+        state.admin.push({ username, amount, name })
+        sum += parseInt(amount.replace(/,/g, ""), 10) || 0
+        count++
+        html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+      }
+    }
+  }
+
+  tbody.innerHTML = html
+  $("adminStats").innerHTML = `
+    <div class="stat"><span>Total Withdraw</span><strong>${count}</strong></div>
+    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+  `
+  $("adminResultCard")?.classList.toggle("hidden", count === 0)
+
+  if (count === 0) {
+    showMessage("adminMessage", "Tidak ada data valid yang berhasil diparse.", "error")
+  } else {
+    showMessage("adminMessage", `${count} Withdraw berhasil di parse`)
+  }
 }
 
 function handleCashbackFile(event) {
@@ -1335,8 +1366,10 @@ function clearHistoryWdPga() {
 
 function clearAdmin() {
   state.admin = []
-  $("adminInput").value = ""
-  renderAdmin()
+  if ($("adminInput")) $("adminInput").value = ""
+  if ($("adminTableBody")) $("adminTableBody").innerHTML = ""
+  if ($("adminResultCard")) $("adminResultCard").classList.add("hidden")
+  showMessage("adminMessage", "Data dibersihkan.", "success")
 }
 
 function clearCashbackTablesOnly() {
