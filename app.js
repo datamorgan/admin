@@ -1082,11 +1082,9 @@ function parseAdmin() {
   const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
   const result = []
 
-  // Deteksi: kalau ada pola "lalatogel" / "NOTE" -> pakai parser format lama
+  // 1) FORMAT LAMA (lalatogel ... NOTE)
   const isOldFormat = lines.some((l) => /^\s*lalatogel\s*$/i.test(l)) || lines.some((l) => l === "NOTE")
-
   if (isOldFormat) {
-    // Parser format lama (blok lalatogel ... NOTE)
     for (let i = 0; i < lines.length; i++) {
       if (!/^\s*lalatogel\s*$/i.test(lines[i])) continue
       const block = []
@@ -1106,38 +1104,74 @@ function parseAdmin() {
         }
       }
     }
-  } else {
-    // Parser format baru (username / amount / name)
-    for (let i = 0; i < lines.length; i++) {
-      const parts = lines[i].split(/\s+/)
-      if (parts.length >= 2 && !isNaN(parts[0])) {
-        const username = parts.slice(1).join(" ").toLowerCase()
-        let amount = "0"
-        let name = ""
+    state.admin = result
+    renderAdmin()
+    showMessage("adminMessage", state.admin.length ? `${state.admin.length} Withdraw berhasil di parse` : "Tidak ada data valid.", state.admin.length ? "success" : "error")
+    return
+  }
 
-        if (i + 1 < lines.length) {
-          const sParts = lines[i + 1].split(/\s+/)
-          for (let j = 2; j < sParts.length; j++) {
-            if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
-              amount = sParts[j]
-              break
-            }
-          }
-        }
+  // 2) FORMAT TABEL MENTAH (baris ada "Withdraw" + "Locked")
+  //    contoh: 1 kalwa Withdraw 2026-12-28 02:50:33 Locked 50,000 ... DANA, 081382536139, Kalwa
+  const tableRows = []
+  for (const line of lines) {
+    if (!/withdraw/i.test(line) || !/locked/i.test(line)) continue
 
-        let sIndex = i + 2
-        while (sIndex < lines.length && sIndex < i + 5) {
-          if (lines[sIndex].includes(",")) {
-            const bParts = lines[sIndex].split(",").map((p) => p.trim())
-            if (bParts.length >= 3) name = bParts[2].toUpperCase()
+    const mUser = line.match(/^\d+\s+([^\s]+)/i)
+    const username = mUser ? mUser[1].toLowerCase() : ""
+
+    let amount = "0"
+    const afterLocked = line.split(/locked/i)[1] || line
+    const mAmount = afterLocked.match(/([0-9][0-9.,]*)/)
+    if (mAmount) {
+      amount = formatNumber(parseAmount(mAmount[1]))
+    }
+
+    let name = ""
+    const mName = line.match(/([A-Za-z]+)\s*$/)
+    if (mName) name = mName[1].toUpperCase()
+
+    if (username && amount && amount !== "0" && name) {
+      tableRows.push({ username, amount, name })
+    }
+  }
+
+  if (tableRows.length > 0) {
+    state.admin = tableRows
+    renderAdmin()
+    showMessage("adminMessage", `${tableRows.length} Withdraw berhasil di parse`)
+    return
+  }
+
+  // 3) FORMAT BARU (username / amount / name) - fallback
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(/\s+/)
+    if (parts.length >= 2 && !isNaN(parts[0])) {
+      const username = parts.slice(1).join(" ").toLowerCase()
+      let amount = "0"
+      let name = ""
+
+      if (i + 1 < lines.length) {
+        const sParts = lines[i + 1].split(/\s+/)
+        for (let j = 2; j < sParts.length; j++) {
+          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
+            amount = sParts[j]
             break
           }
-          sIndex++
         }
+      }
 
-        if (username && amount && name) {
-          result.push({ username, amount, name })
+      let sIndex = i + 2
+      while (sIndex < lines.length && sIndex < i + 5) {
+        if (lines[sIndex].includes(",")) {
+          const bParts = lines[sIndex].split(",").map((p) => p.trim())
+          if (bParts.length >= 3) name = bParts[2].toUpperCase()
+          break
         }
+        sIndex++
+      }
+
+      if (username && amount && name) {
+        result.push({ username, amount, name })
       }
     }
   }
