@@ -674,29 +674,37 @@ function parseWithdraw() {
         .split("\n")
         .map((l) => l.trim())
         .filter((l) => l.length > 0)
-        .filter((l) => !/^(SEND PGA|ALLOW GRAB|REJECT|NOTE|JUARATOGEL|LALATOGEL)$/i.test(l))
 
-      if (bLines.length < 3) return
+      // Minimum 2 baris aja
+      if (bLines.length < 2) return
+
+      const skipWords = /^(SEND PGA|ALLOW GRAB|REJECT|NOTE|JUARATOGEL|LALATOGEL|BANK|NO REK|KETERANGAN)$/i
 
       let user = ""
       let amount = ""
       let name = ""
 
       for (const l of bLines) {
-        if (/^\d+$/.test(l)) continue
-        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(l)) continue
-        if (/\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i.test(l)) continue
+        if (skipWords.test(l)) continue
 
-        if (!user && /^[a-z0-9]{3,20}$/i.test(l) && !/^\d+$/.test(l)) {
+        // skip tanggal & jam
+        if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(l)) continue
+        if (/\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i.test(l)) continue
+        if (/^\d+$/.test(l)) continue
+
+        // amount: angka (boleh ada Rp, koma, titik)
+        if (!amount && /^(Rp\s*)?[0-9.,]+$/i.test(l) && l.replace(/\D/g, "").length >= 3) {
+          amount = l.replace(/^Rp\s*/i, "").trim()
+          continue
+        }
+
+        // user: alfanumerik (boleh _ dan -), 3-30 char, ada huruf
+        if (!user && /^[a-z0-9_.\-]{3,30}$/i.test(l) && /[a-z]/i.test(l)) {
           user = l.toLowerCase()
           continue
         }
 
-        if (!amount && /^[0-9.,]+$/.test(l) && l.replace(/\D/g, "").length >= 3) {
-          amount = l
-          continue
-        }
-
+        // name: sisa baris
         if (user && amount && !name) {
           name = l.toUpperCase()
         }
