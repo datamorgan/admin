@@ -51,7 +51,9 @@ function bootApp() {
 
   $("parseWithdrawBtn")?.addEventListener("click", parseWithdraw)
   $("copyWithdrawBtn")?.addEventListener("click", () => {
-    const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
+    const text = state.withdraw
+      .map((i) => `${i.bank}\t${i.id}\t\t${i.amount}\t${i.name}\t${i.reff}`)
+      .join("\n")
     copyText(text, "withdrawMessage")
   })
   $("clearWithdrawBtn")?.addEventListener("click", clearWithdraw)
@@ -522,17 +524,33 @@ function initLoginGate() {
 
 function renderWithdraw() {
   const rows = state.withdraw
-  if (!$("withdrawTableBody")) return
-  $("withdrawTableBody").innerHTML = rows
-    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
+  const tbody = $("withdrawTableBody")
+  if (!tbody) return
+
+  tbody.innerHTML = rows
+    .map(
+      (r) => `<tr>
+        <td>${escapeHtml(r.bank ?? "")}</td>
+        <td>${escapeHtml(r.id ?? r.username ?? "")}</td>
+        <td class="empty-cell"></td>
+        <td style="font-weight:700;">${escapeHtml(r.amount)}</td>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.reff ?? "")}</td>
+      </tr>`
+    )
     .join("")
 
-  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
-  $("withdrawStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw PGA</span><strong>${rows.length}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
-  `
-  $("withdrawResultCard").classList.toggle("hidden", rows.length === 0)
+  const sum = rows.reduce((s, r) => s + (parseAmount(r.amount) || 0), 0)
+
+  const statsEl = $("withdrawStats")
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat"><span>Total Withdraw PGA</span><strong>${rows.length}</strong></div>
+      <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+    `
+  }
+
+  $("withdrawResultCard")?.classList.toggle("hidden", rows.length === 0)
 }
 
 function renderWdQris() {
@@ -593,13 +611,12 @@ function renderCashback() {
   const hasData = state.cashbackTables.some((table) => table.length > 0)
   $("cashbackGrid").classList.toggle("hidden", !hasData)
 }
-  function parseWithdraw() {
+function parseWithdraw() {
   const inputEl = $("withdrawInput")
   const tbody = $("withdrawTableBody")
   if (!inputEl || !tbody) return
 
   const input = inputEl.value
-  tbody.innerHTML = ""
   state.withdraw = []
 
   if (!input.trim()) {
@@ -608,58 +625,61 @@ function renderCashback() {
     return
   }
 
-  const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
-  let count = 0
-  let sum = 0
-  let html = ""
+  const lines = input
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+
+  const result = []
 
   for (let i = 0; i < lines.length; i++) {
     const parts = lines[i].split(/\s+/)
-    if (parts.length >= 2 && !isNaN(parts[0])) {
-      const username = parts.slice(1).join(" ").toLowerCase()
-      let amount = "0"
-      let name = ""
+    if (parts.length < 2 || isNaN(parts[0])) continue
 
-      if (i + 1 < lines.length) {
-        const sParts = lines[i + 1].split(/\s+/)
-        for (let j = 2; j < sParts.length; j++) {
-          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
-            amount = sParts[j]
-            break
-          }
-        }
-      }
+    const id = parts.slice(1).join(" ").toLowerCase()
+    let amount = "0"
+    let name = ""
+    let bank = ""
+    let reff = ""
 
-      let sIndex = i + 2
-      while (sIndex < lines.length && sIndex < i + 5) {
-        if (lines[sIndex].includes(",")) {
-          const bParts = lines[sIndex].split(",").map((p) => p.trim())
-          if (bParts.length >= 3) name = bParts[2].toUpperCase()
+    // Cari amount di baris berikutnya
+    if (i + 1 < lines.length) {
+      const sParts = lines[i + 1].split(/\s+/)
+      for (let j = 2; j < sParts.length; j++) {
+        const token = sParts[j]
+        if (token.includes(",") || (!isNaN(token) && token.length > 3)) {
+          amount = token
           break
         }
-        sIndex++
       }
+    }
 
-      if (username && amount && name) {
-        state.withdraw.push({ username, amount, name })
-        sum += parseInt(amount.replace(/,/g, ""), 10) || 0
-        count++
-        html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+    // Cari bank + name dari baris "bank, norek, NAMA"
+    let sIndex = i + 2
+    while (sIndex < lines.length && sIndex < i + 5) {
+      if (lines[sIndex].includes(",")) {
+        const bParts = lines[sIndex].split(",").map((p) => p.trim())
+        if (bParts.length >= 3) {
+          bank = (bParts[0] || "").toUpperCase()
+          name = (bParts[2] || "").toUpperCase()
+        }
+        break
       }
+      sIndex++
+    }
+
+    if (id && amount && amount !== "0" && name) {
+      result.push({ id, username: id, amount, name, bank, reff })
     }
   }
 
-  tbody.innerHTML = html
-  $("withdrawStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw PGA</span><strong>${count}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
-  `
-  $("withdrawResultCard")?.classList.toggle("hidden", count === 0)
+  state.withdraw = result
+  renderWithdraw()
 
-  if (count === 0) {
+  if (result.length === 0) {
     showMessage("withdrawMessage", "Tidak ada data valid yang berhasil diparse.", "error")
   } else {
-    showMessage("withdrawMessage", `${count} Withdraw berhasil di parse`)
+    showMessage("withdrawMessage", `${result.length} Withdraw berhasil di parse`, "success")
   }
 }
 
