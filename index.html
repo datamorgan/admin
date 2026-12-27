@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./compare-feature.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -85,6 +86,14 @@
             <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="historywdpga" checked />
             <span>HISTORY WD PGA</span>
           </label>
+          <label class="menu-toggle-row">
+            <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="prediksi" checked />
+            <span>PREDIKSI</span>
+          </label>
+          <label class="menu-toggle-row">
+            <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="pola" checked />
+            <span>POLA GACOR</span>
+          </label>
         </div>
       </div>
 
@@ -99,6 +108,8 @@
         <button class="nav-btn" data-tab="historycoin" data-full-label="HISTORY COIN" data-short-label="HC">HISTORY COIN</button>
         <button class="nav-btn" data-tab="historydppga" data-full-label="HISTORY DP PGA" data-short-label="HDP">HISTORY DP PGA</button>
         <button class="nav-btn" data-tab="historywdpga" data-full-label="HISTORY WD PGA" data-short-label="HWP">HISTORY WD PGA</button>
+        <button class="nav-btn" data-tab="prediksi" data-full-label="PREDIKSI" data-short-label="PRD">PREDIKSI</button>
+        <button class="nav-btn" data-tab="pola" data-full-label="POLA GACOR" data-short-label="POLA">POLA GACOR</button>
       </nav>
 
       <div class="sidebar-controls">
@@ -590,8 +601,128 @@
           </div>
         </div>
       </section>
+
+      <section class="panel" id="prediksi-panel">
+        <div class="card glass">
+          <div class="pred-container">
+            <div class="pred-header">
+              <i class="fa-solid fa-star" style="color: #f0b90b; text-shadow: 0 0 10px rgba(240,185,11,0.5);"></i>
+              <div><h2>Rumus Prediksi</h2><div class="sub">Generator BBFS semua pasaran</div></div>
+            </div>
+            <div class="pred-grid-select">
+              <div>
+                <label>Pasaran Besar &amp; TTM</label>
+                <select id="predSelBesar">
+                  <option value="">-- PILIH --</option>
+                  <option value="CAMBODIA">CAMBODIA</option>
+                  <option value="SYDNEY LOTTO">SYDNEY LOTTO</option>
+                  <option value="SINGAPORE">SINGAPORE</option>
+                  <option value="CHINA">CHINA</option>
+                  <option value="TAIWAN">TAIWAN</option>
+                  <option value="HONGKONG">HONGKONG</option>
+                  <option value="TOTO MACAU P1">TTM P1</option>
+                  <option value="TOTO MACAU P2">TTM P2</option>
+                  <option value="TOTO MACAU P3">TTM P3</option>
+                  <option value="TOTO MACAU P4">TTM P4</option>
+                  <option value="TOTO MACAU P5">TTM P5</option>
+                  <option value="TOTO MACAU P6">TTM P6</option>
+                </select>
+              </div>
+              <div>
+                <label>Khusus TTM 5D</label>
+                <select id="predSel5D">
+                  <option value="">-- PILIH --</option>
+                  <option value="TOTO MACAU 5D P1">TTM 5D P1</option>
+                  <option value="TOTO MACAU 5D P2">TTM 5D P2</option>
+                </select>
+              </div>
+              <div>
+                <label>Pasaran Lainnya</label>
+                <select id="predSelLain">
+                  <option value="">-- LAINNYA --</option>
+                  <option value="KENTUCKY MID">KENTUCKY MID</option>
+                  <option value="ROMA">ROMA</option>
+                  <option value="FLORIDA MID">FLORIDA MID</option>
+                  <option value="MONACO">MONACO</option>
+                  <option value="NEWYORK MID">NEWYORK MID</option>
+                  <option value="TURIN">TURIN</option>
+                  <option value="ITALY">ITALY</option>
+                  <option value="CAROLINA DAY">CAROLINA DAY</option>
+                  <option value="CUBA">CUBA</option>
+                  <option value="FRANCE">FRANCE</option>
+                  <option value="MADRID">MADRID</option>
+                  <option value="BULGARIA">BULGARIA</option>
+                  <option value="HUNGARY">HUNGARY</option>
+                  <option value="MIAMI">MIAMI</option>
+                  <option value="CALIFORNIA">CALIFORNIA</option>
+                  <option value="ECUADOR">ECUADOR</option>
+                  <option value="AUSTRIA">AUSTRIA</option>
+                  <option value="FOSHAN">FOSHAN</option>
+                  <option value="BULLSEYE">BULLSEYE</option>
+                  <option value="CHILE">CHILE</option>
+                  <option value="LAOS">LAOS</option>
+                  <option value="GUANGDONG">GUANGDONG</option>
+                  <option value="PHILIPPINES">PHILIPPINES</option>
+                  <option value="JAPAN">JAPAN</option>
+                  <option value="KOWLOON">KOWLOON</option>
+                  <option value="JEJU LOTTO">JEJU LOTTO</option>
+                  <option value="TOTO BEIJING">TOTO BEIJING</option>
+                  <option value="CYPRUS">CYPRUS</option>
+                  <option value="TAICHUNG">TAICHUNG</option>
+                  <option value="MEXICO">MEXICO</option>
+                  <option value="BHUTAN">BHUTAN</option>
+                  <option value="DENVER">DENVER</option>
+                  <option value="TORONTO">TORONTO</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="pred-label">Input Angka BBFS</label>
+              <input type="text" class="pred-input" id="predInDigit" placeholder="Pilih pasaran dulu..." maxlength="6" pattern="\d*" inputmode="numeric" />
+              <span id="predDigitLabel" class="pred-digit-info">PILIH PASARAN UNTUK CEK BATAS DIGIT</span>
+            </div>
+            <button class="pred-btn-gen" id="predGenerateBtn"><i class="fa-solid fa-fire"></i> GENERATE &amp; OTOMATIS TERCOPY</button>
+            <div class="pred-status-box">
+              <div id="predMsgInitial" class="pred-msg-waiting">TUNGGU INPUT ANGKA, BRO!</div>
+              <div id="predMsgDone" class="pred-msg-success pred-hidden">✅ COPY BERHASIL! SIAP DIBAGIKAN!</div>
+            </div>
+            <div class="pred-table-container pred-hidden" id="predTableContainer">
+              <table class="pred-tabel-hasil" id="predTabelHasil">
+                <tbody>
+                  <tr class="pred-head-blue"><td colspan="5" id="predTitleOut">HASIL PREDIKSI</td></tr>
+                  <tr><td class="pred-label-cell">PASARAN</td><td colspan="4" id="predOutPasaran"></td></tr>
+                  <tr><td class="pred-label-cell">TANGGAL</td><td colspan="4" id="predOutTgl"></td></tr>
+                  <tr><td class="pred-label-cell">BBFS/POLTAR</td><td colspan="4" id="predOutBBFS"></td></tr>
+                  <tr><td class="pred-label-cell">AM</td><td colspan="4" id="predOutAM"></td></tr>
+                  <tr id="predRow5D" class="pred-hidden"><td class="pred-label-cell">5D BB</td><td id="predD5_1"></td><td id="predD5_2"></td><td id="predD5_3"></td><td id="predD5_4"></td></tr>
+                  <tr><td class="pred-label-cell">4D BB</td><td id="predD4_1"></td><td id="predD4_2"></td><td id="predD4_3"></td><td id="predD4_4"></td></tr>
+                  <tr><td class="pred-label-cell">3D BB</td><td id="predD3_1"></td><td id="predD3_2"></td><td id="predD3_3"></td><td id="predD3_4"></td></tr>
+                  <tr><td class="pred-label-cell">2D BB</td><td id="predD2_1"></td><td id="predD2_2"></td><td id="predD2_3"></td><td id="predD2_4"></td></tr>
+                  <tr><td class="pred-label-cell">CB</td><td colspan="2" id="predCB_1"></td><td colspan="2" id="predCB_2"></td></tr>
+                  <tr><td class="pred-label-cell">TWIN</td><td colspan="2" id="predTwin_1"></td><td colspan="2" id="predTwin_2"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="pola-panel">
+        <div class="card glass">
+          <div class="pola-container">
+            <div class="section-head"><div><h3>POLA GACOR</h3><p>Generator pola provider &amp; manual.</p></div></div>
+            <div id="polaApp"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
+
+  <div id="polaToast" class="pola-toast">
+    <div class="t-game"></div>
+    <div class="t-info"></div>
+  </div>
+  <div class="toast-global" id="toastGlobal"></div>
 
   <script src="./app.js"></script>
   <script src="./compare-feature.js"></script>
