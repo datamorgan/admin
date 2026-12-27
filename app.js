@@ -12,6 +12,7 @@ const state = {
   hiddenMenus: [],
   sidebarCollapsed: false,
   sort: {},
+  predState: { pasaran: "", kategori: "", digitMax: 4, is5D: false },
 }
 
 const $ = (id) => document.getElementById(id)
@@ -1748,3 +1749,276 @@ function escapeHtml(text) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;")
 }
+
+/* ================= PREDIKSI ================= */
+function predPilihKategori(kategori) {
+  const besar = $("predSelBesar"), lima = $("predSel5D"), lain = $("predSelLain");
+  if (!besar || !lima || !lain) return;
+
+  if (kategori === "besar") { lima.value = ""; lain.value = ""; state.predState.pasaran = besar.value; state.predState.is5D = false; }
+  if (kategori === "5d") { besar.value = ""; lain.value = ""; state.predState.pasaran = lima.value; state.predState.is5D = true; }
+  if (kategori === "lain") { besar.value = ""; lima.value = ""; state.predState.pasaran = lain.value; state.predState.is5D = false; }
+
+  state.predState.kategori = kategori;
+  state.predState.digitMax = state.predState.is5D ? 5 : 4;
+
+  const info = $("predDigitLabel");
+  if (!state.predState.pasaran) {
+    if (info) info.textContent = "PILIH PASARAN UNTUK CEK BATAS DIGIT";
+    return;
+  }
+  if (info) info.textContent = `PASARAN: ${state.predState.pasaran} — MAKSIMAL 6 DIGIT`;
+  if ($("predInDigit")) $("predInDigit").placeholder = "Masukkan maksimal 6 digit...";
+}
+
+$("predInDigit")?.addEventListener("input", function () {
+  if (this.value.length > 6) this.value = this.value.slice(0, 6);
+});
+
+function predGenerateVisual() {
+  const val = $("predInDigit").value.trim();
+  const msgInit = $("predMsgInitial"), msgDone = $("predMsgDone");
+
+  if (!state.predState.pasaran) { if (msgInit) msgInit.textContent = "PILIH PASARAN DULU, BRO!"; msgDone?.classList.add("pred-hidden"); return; }
+  if (!val) { if (msgInit) msgInit.textContent = "ISI ANGKA BBFS NYA DULU!"; msgDone?.classList.add("pred-hidden"); return; }
+  if (!/^\d+$/.test(val)) { if (msgInit) msgInit.textContent = "HARAP MASUKKAN ANGKA SAJA (0-9)!"; msgDone?.classList.add("pred-hidden"); return; }
+
+  const digits = val.split("").map(Number);
+  const bbfs = digits.join("");
+  const am = digits.slice().sort(() => Math.random() - 0.5).slice(0, 5).join("");
+
+  const today = new Date();
+  const tgl = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
+
+  if ($("predOutPasaran")) $("predOutPasaran").textContent = state.predState.pasaran;
+  if ($("predOutTgl")) $("predOutTgl").textContent = tgl;
+  if ($("predOutBBFS")) $("predOutBBFS").textContent = bbfs;
+  if ($("predOutAM")) $("predOutAM").textContent = am;
+  $("predRow5D")?.classList.toggle("pred-hidden", !state.predState.is5D);
+
+  const rnd = (n) => { let s = ""; for (let i = 0; i < n; i++) s += Math.floor(Math.random() * 10); return s; };
+  const rndTwin = () => { const d = Math.floor(Math.random() * 10); return String(d) + String(d); };
+
+  for (let i = 1; i <= 4; i++) {
+    if ($("predD4_" + i)) $("predD4_" + i).textContent = rnd(4);
+    if ($("predD3_" + i)) $("predD3_" + i).textContent = rnd(3);
+    if ($("predD2_" + i)) $("predD2_" + i).textContent = rnd(2);
+    if (state.predState.is5D && $("predD5_" + i)) $("predD5_" + i).textContent = rnd(5);
+  }
+
+  if ($("predCB_1")) $("predCB_1").textContent = rnd(2);
+  if ($("predCB_2")) $("predCB_2").textContent = rnd(2);
+  if ($("predTwin_1")) $("predTwin_1").textContent = rndTwin();
+  if ($("predTwin_2")) $("predTwin_2").textContent = rndTwin();
+
+  $("predTableContainer")?.classList.remove("pred-hidden");
+  if (msgInit) msgInit.textContent = "";
+  msgDone?.classList.remove("pred-hidden");
+
+  let text = `${state.predState.pasaran}\nTANGGAL : ${tgl}\nBBFS/POLTAR : ${bbfs}\nAM : ${am}\n`;
+  text += `4D BB : ${$("predD4_1")?.textContent} ${$("predD4_2")?.textContent} ${$("predD4_3")?.textContent} ${$("predD4_4")?.textContent}\n`;
+  text += `3D BB : ${$("predD3_1")?.textContent} ${$("predD3_2")?.textContent} ${$("predD3_3")?.textContent} ${$("predD3_4")?.textContent}\n`;
+  text += `2D BB : ${$("predD2_1")?.textContent} ${$("predD2_2")?.textContent} ${$("predD2_3")?.textContent} ${$("predD2_4")?.textContent}\n`;
+  text += `CB : ${$("predCB_1")?.textContent} ${$("predCB_2")?.textContent}\n`;
+  text += `TWIN : ${$("predTwin_1")?.textContent} ${$("predTwin_2")?.textContent}`;
+
+  navigator.clipboard.writeText(text).catch(() => {});
+}
+
+$("predSelBesar")?.addEventListener("change", () => predPilihKategori("besar"));
+$("predSel5D")?.addEventListener("change", () => predPilihKategori("5d"));
+$("predSelLain")?.addEventListener("change", () => predPilihKategori("lain"));
+$("predGenerateBtn")?.addEventListener("click", predGenerateVisual);
+
+/* ============ POLA GACOR ============ */
+const providers = [
+  { id: "pragmatic", name: "PRAGMATIC PLAY", icon: "fa-fire", toastCls: "prag",
+    games: ["Big Bass Trophy Catch", "Furry Bonanza Megaways", "Gates Of Olympus Super Scatter", "Mahjong Wins 3 Black Scatter", "Starlight Princess Super Scatter"],
+    templates: ["{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}"]
+  },
+  { id: "idnslot", name: "IDNSLOT", icon: "fa-gem", toastCls: "idn",
+    games: ["Dragon Gold", "Classic Slot 777", "Power Of Odin 1000", "God Of Wealth", "Glory Of King Arthur"],
+    templates: ["{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}"]
+  },
+  { id: "pgsoft", name: "PGSOFT", icon: "fa-wand-magic-sparkles", toastCls: "pgs",
+    games: ["Mahjong Ways", "Wild Bandito", "Lucky Neko", "Mafia Mayhem", "Jurassic Kingdom"],
+    templates: ["{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}"]
+  }
+];
+
+const TA = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60,];
+const MO = ["turbo", "quick", "manual"];
+const SC = ["✅", "❎"];
+const DC = ["ON", "OFF"];
+const pk = a => a[Math.floor(Math.random() * a.length)];
+const allTemplates = [...providers[0].templates, ...providers[1].templates, ...providers[2].templates, "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}", "{t}x {m} {s1}{s2}{s3} DC {d}"];
+
+const polaState = {};
+let manualGames = [];
+let manualIdCounter = 0;
+let _ttPola = null;
+
+function gen(tpl) {
+  return tpl.replace("{t}", pk(TA)).replace("{m}", pk(MO)).replace("{s1}", pk(SC)).replace("{s2}", pk(SC)).replace("{s3}", pk(SC)).replace("{d}", pk(DC));
+}
+
+function gen5(tp) { const s = [...tp].sort(() => Math.random() - 0.5); return s.slice(0, 5).map(gen); }
+
+function escPola(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function showPolaToast(game, prov, cls) {
+  const t = document.getElementById('polaToast');
+  if (!t) return;
+  t.className = 'pola-toast ' + cls + ' show';
+  const tGame = t.querySelector('.t-game');
+  const tInfo = t.querySelector('.t-info');
+  if (tGame) tGame.textContent = '✅ ' + prov + ' — ' + game;
+  if (tInfo) tInfo.textContent = 'Provider + game + 5 pola tercopy!';
+  clearTimeout(_ttPola);
+  _ttPola = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function cpPola(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => fbPola(text));
+  } else { fbPola(text); }
+  showGlobalToast('✅ POLA COPIED!');
+}
+
+function fbPola(text) {
+  const a = document.createElement('textarea');
+  a.value = text;
+  a.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(a);
+  a.select();
+  document.execCommand('copy');
+  document.body.removeChild(a);
+}
+
+function renderProvider(pid) {
+  const p = providers.find(x => x.id === pid);
+  const el = document.getElementById('prov-' + pid);
+  if (!el) return;
+  const tbody = el.querySelector('tbody');
+  let h = '';
+  p.games.forEach((g, gi) => {
+    const rl = polaState[pid][gi] || [];
+    const chips = rl.map((r, i) => '<span class="rumus-chip"><span class="chip-num">' + (i + 1) + '.</span>' + escPola(r) + '</span>').join('');
+    h += '<tr><td class="idx-col">' + (gi + 1) + '</td><td><span class="game-name">' + escPola(g) + '</span></td><td><div class="rumus-cell">' + chips + '</div></td><td style="width:70px;text-align:center"><button class="copy-game-btn" data-pid="' + pid + '" data-gi="' + gi + '"><i class="fa-solid fa-copy"></i></button></td></tr>';
+  });
+  tbody.innerHTML = h;
+
+  tbody.querySelectorAll('.copy-game-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const pId = this.getAttribute('data-pid');
+      const gIdx = parseInt(this.getAttribute('data-gi'));
+      const pv = providers.find(x => x.id === pId);
+      const game = pv.games[gIdx];
+      const rumusList = polaState[pId][gIdx] || [];
+      const text = '🔥 JAM GACOR DIMULAI LANGSUNG DI COBA 🔥\n' + pv.name + '\n' + game + '\n' + rumusList.join('\n');
+      cpPola(text);
+      this.classList.remove('done');
+      void this.offsetWidth;
+      this.classList.add('done');
+      showPolaToast(game, pv.name, pv.toastCls);
+    });
+  });
+}
+
+function renderManual() {
+  const el = document.getElementById('manual-section');
+  if (!el) return;
+  const tbody = el.querySelector('tbody');
+  if (manualGames.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="manual-empty">Ketik nama game di atas lalu klik "Tambah Game"</td></tr>';
+    return;
+  }
+  let h = '';
+  manualGames.forEach((g, i) => {
+    const chips = g.rumus.map((r, ri) => '<span class="rumus-chip"><span class="chip-num">' + (ri + 1) + '.</span>' + escPola(r) + '</span>').join('');
+    h += '<tr><td class="idx-col">' + (i + 1) + '</td><td><span class="game-name">' + escPola(g.name) + '</span></td><td><div class="rumus-cell">' + chips + '</div></td><td style="width:100px;text-align:center;display:flex;gap:3px;justify-content:center;flex-wrap:wrap"><button class="copy-game-btn" data-mid="' + g.id + '"><i class="fa-solid fa-copy"></i></button><button class="copy-game-btn" data-del="' + g.id + '" style="border-color:#ff0044;color:#ff0044;"><i class="fa-solid fa-trash"></i></button></td></tr>';
+  });
+  tbody.innerHTML = h;
+
+  tbody.querySelectorAll('[data-mid]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const mid = parseInt(this.getAttribute('data-mid'));
+      const g = manualGames.find(x => x.id === mid);
+      if (!g) return;
+      const text = '🔥 JAM GACOR DIMULAI LANGSUNG DI COBA 🔥\nISI PROVINDER NYA\n' + g.name + '\n' + g.rumus.join('\n');
+      cpPola(text);
+      this.classList.remove('done');
+      void this.offsetWidth;
+      this.classList.add('done');
+      showPolaToast(g.name, 'ISI PROVINDER NYA', 'man');
+    });
+  });
+
+  tbody.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const mid = parseInt(this.getAttribute('data-del'));
+      manualGames = manualGames.filter(x => x.id !== mid);
+      renderManual();
+      const countEl = el.querySelector('.manual .prov-count') || el.querySelector('.prov-count');
+      if (countEl) countEl.textContent = manualGames.length + ' GAME';
+    });
+  });
+}
+
+function renderPola() {
+  const app = document.getElementById('polaApp');
+  if (!app) return;
+  app.innerHTML = '';
+
+  providers.forEach(p => {
+    polaState[p.id] = {};
+    p.games.forEach((_, i) => { polaState[p.id][i] = gen5(p.templates); });
+
+    const sec = document.createElement('section');
+    sec.className = 'provider-section';
+    sec.id = 'prov-' + p.id;
+    sec.innerHTML = '<div class="prov-header"><div class="prov-title"><i class="fa-solid ' + p.icon + '"></i><h2>' + p.name + '</h2><span class="prov-count">' + p.games.length + ' GAMES</span></div><button class="shuffle-btn" data-pid="' + p.id + '"><i class="fa-solid fa-shuffle"></i> Acak</button></div><div class="table-wrap"><table><thead><tr><th class="idx-col">#</th><th>GAME</th><th>5 POLA ACAK</th><th style="width:70px;text-align:center">AKSI</th></tr></thead><tbody></tbody></table></div>';
+    app.appendChild(sec);
+    renderProvider(p.id);
+
+    sec.querySelector('.shuffle-btn').addEventListener('click', function() {
+      const pId = this.getAttribute('data-pid');
+      const pv = providers.find(x => x.id === pId);
+      pv.games.forEach((_, i) => { polaState[pId][i] = gen5(pv.templates); });
+      renderProvider(pId);
+      showPolaToast('🔄 ' + pv.name, 'Semua pola diacak ulang!', pv.toastCls);
+    });
+  });
+
+  const mSec = document.createElement('section');
+  mSec.className = 'provider-section';
+  mSec.id = 'manual-section';
+  mSec.innerHTML = '<div class="prov-header"><div class="prov-title"><i class="fa-solid fa-pen"></i><h2>MANUAL</h2><span class="prov-count">0 GAME</span></div><button class="shuffle-btn" id="shuffleManual"><i class="fa-solid fa-shuffle"></i> Acak</button></div><div class="manual-input-row"><input type="text" id="manualInput" placeholder="Ketik nama game..." maxlength="50"><button class="manual-add-btn" id="addManualBtn"><i class="fa-solid fa-plus"></i> Tambah</button></div><div class="table-wrap"><table><thead><tr><th class="idx-col">#</th><th>GAME</th><th>5 POLA ACAK</th><th style="width:100px;text-align:center">AKSI</th></tr></thead><tbody></tbody></table></div>';
+  app.appendChild(mSec);
+  renderManual();
+
+  document.getElementById('addManualBtn').addEventListener('click', function() {
+    const input = document.getElementById('manualInput');
+    const name = input.value.trim();
+    if (!name) return;
+    manualGames.push({ id: ++manualIdCounter, name: name, rumus: gen5(allTemplates) });
+    input.value = '';
+    renderManual();
+    const countEl = mSec.querySelector('.prov-count');
+    if (countEl) countEl.textContent = manualGames.length + ' GAME';
+  });
+
+  document.getElementById('manualInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('addManualBtn').click();
+  });
+
+  document.getElementById('shuffleManual').addEventListener('click', function() {
+    manualGames.forEach(g => { g.rumus = gen5(allTemplates); });
+    renderManual();
+    showPolaToast('🔄 MANUAL', 'Semua pola manual diacak ulang!', 'man');
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderPola();
+});
