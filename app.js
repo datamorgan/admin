@@ -615,7 +615,7 @@ function parseWithdraw() {
     return
   }
 
-  const lines = input
+  const rawLines = input
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => l.trim())
@@ -624,9 +624,9 @@ function parseWithdraw() {
   const result = []
 
   // ---- MODE A: tab-separated spreadsheet ----
-  const hasTab = lines.some((l) => l.includes("\t"))
+  const hasTab = rawLines.some((l) => l.includes("\t"))
   if (hasTab) {
-    lines.forEach((line) => {
+    rawLines.forEach((line) => {
       const cells = line.split("\t").map((c) => c.trim())
       const user = (cells[0] || "").toLowerCase()
       const amount = (cells[2] || "").trim()
@@ -640,31 +640,60 @@ function parseWithdraw() {
       result.push({ username: user, amount, name })
     })
   } else {
-    // ---- MODE B: blok SEND PGA / NOTE ----
-    let blocks = input.split(/NOTE/i).map((b) => b.trim()).filter(Boolean)
+    // ---- MODE B: blok SEND PGA / NOTE / JUARATOGEL ----
+    let blocks = []
 
-    if (blocks.length <= 1) {
+    if (/NOTE/i.test(input)) {
+      blocks = input.split(/NOTE/i).map((b) => b.trim()).filter(Boolean)
+    } else if (/SEND\s*PGA/i.test(input)) {
       blocks = input.split(/SEND\s*PGA/i).map((b) => b.trim()).filter(Boolean)
     }
 
+    // Kalau nggak ada NOTE / SEND PGA, split by provider header
+    if (blocks.length <= 1) {
+      const blocks2 = []
+      let current = []
+      rawLines.forEach((l) => {
+        if (/^[A-Z][A-Z0-9\s]{3,}$/.test(l) && !/^\d+$/.test(l)) {
+          if (current.length >= 3) {
+            blocks2.push(current.join("\n"))
+            current = [l]
+          } else {
+            current.push(l)
+          }
+        } else {
+          current.push(l)
+        }
+      })
+      if (current.length) blocks2.push(current.join("\n"))
+      blocks = blocks2
+    }
+
     blocks.forEach((block) => {
-      const bLines = block.split("\n").map((l) => l.trim()).filter(Boolean)
-      if (bLines.length < 5) return
+      const bLines = block
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0)
+        .filter((l) => !/^(SEND PGA|ALLOW GRAB|REJECT|NOTE|JUARATOGEL|LALATOGEL)$/i.test(l))
+
+      if (bLines.length < 3) return
 
       let user = ""
       let amount = ""
       let name = ""
 
       for (const l of bLines) {
-        if (/^(SEND PGA|ALLOW GRAB|REJECT|NOTE)$/i.test(l)) continue
-
-        if (!amount && /^[0-9.,]+$/.test(l) && l.replace(/\D/g, "").length >= 3) {
-          amount = l
-          continue
-        }
+        if (/^\d+$/.test(l)) continue
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(l)) continue
+        if (/\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i.test(l)) continue
 
         if (!user && /^[a-z0-9]{3,20}$/i.test(l) && !/^\d+$/.test(l)) {
           user = l.toLowerCase()
+          continue
+        }
+
+        if (!amount && /^[0-9.,]+$/.test(l) && l.replace(/\D/g, "").length >= 3) {
+          amount = l
           continue
         }
 
@@ -672,10 +701,6 @@ function parseWithdraw() {
           name = l.toUpperCase()
         }
       }
-
-      if (!user && bLines[4]) user = bLines[4].toLowerCase()
-      if (!amount && bLines[5]) amount = bLines[5]
-      if (!name && bLines[6]) name = bLines[6].toUpperCase()
 
       if (user && amount && name) {
         result.push({ username: user, amount, name })
