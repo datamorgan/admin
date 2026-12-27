@@ -477,6 +477,7 @@ function initLoginGate() {
   function unlockGate() {
     gate.classList.add("hidden")
     if (msg) msg.innerHTML = ""
+    document.body.classList.remove("login-locked")
   }
 
   function doLogin() {
@@ -495,6 +496,8 @@ function initLoginGate() {
 
   if (isLoggedIn()) {
     unlockGate()
+  } else {
+    document.body.classList.add("login-locked")
   }
 
   btn?.addEventListener("click", doLogin)
