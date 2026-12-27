@@ -17,99 +17,108 @@ const state = {
 
 const $ = (id) => document.getElementById(id)
 
-initLoginGate()
-initInteractionGuards()
-initSidebarState()
-initTheme()
-initAccentColor()
-initMenuVisibility()
-initSettingsPanel()
+/* ===== INIT (AMAN & URUT) ===== */
+function bootApp() {
+  initLoginGate()
+  initInteractionGuards()
+  initSidebarState()
+  initTheme()
+  initAccentColor()
+  initMenuVisibility()
+  initSettingsPanel()
 
-document.querySelectorAll(".nav-btn").forEach((button) => {
-  button.addEventListener("click", () => switchTab(button.dataset.tab))
-})
-
-$("darkModeBtn")?.addEventListener("click", () => setTheme("dark"))
-$("lightModeBtn")?.addEventListener("click", () => setTheme("light"))
-$("accentColorInput")?.addEventListener("input", (event) => setAccentColor(event.target.value))
-$("toggleMenuManagerBtn")?.addEventListener("click", () => {
-  $("menuManager")?.classList.toggle("hidden")
-})
-$("toggleSidebarBtn")?.addEventListener("click", toggleSidebar)
-$("settingsPanel")?.addEventListener("click", (event) => {
-  event.stopPropagation()
-})
-$("toggleThemeBtn")?.addEventListener("click", (event) => {
-  event.stopPropagation()
-  toggleTheme()
-})
-document.querySelectorAll(".menu-visibility-toggle").forEach((checkbox) => {
-  checkbox.addEventListener("change", () => toggleMenuVisibility(checkbox.dataset.menuTab, checkbox.checked))
-})
-
-$("parseWithdrawBtn").addEventListener("click", parseWithdraw)
-$("copyWithdrawBtn").addEventListener("click", () => {
-  const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
-  copyText(text, "withdrawMessage")
-})
-$("clearWithdrawBtn").addEventListener("click", clearWithdraw)
-
-$("parseWdQrisBtn").addEventListener("click", parseWdQris)
-$("copyWdQrisMemberBtn").addEventListener("click", () => {
-  copyCustom(state.wdQris, (row) => `${row.member}\t${row.nominal}\t${row.nominal}`, "wdQrisMessage")
-})
-$("copyWdQrisTransactionBtn").addEventListener("click", () => {
-  copyCustom(state.wdQris, (row) => row.transactionId, "wdQrisMessage")
-})
-$("clearWdQrisBtn").addEventListener("click", clearWdQris)
-
-$("parseDpQrisBtn").addEventListener("click", parseDpQris)
-$("copyDpQrisIdAmountBtn").addEventListener("click", () => {
-  copyCustom(state.dpQris, (row) => `${row.paid}\t${row.id}\t${row.amount}\t${row.amount}`, "dpQrisMessage")
-})
-$("copyDpQrisTransactionBtn").addEventListener("click", () => {
-  copyCustom(state.dpQris, (row) => row.transactionId, "dpQrisMessage")
-})
-$("clearDpQrisBtn").addEventListener("click", clearDpQris)
-
-$("depositFile").addEventListener("change", handleDepositFile)
-$("copyDepositIdAmountBtn").addEventListener("click", () => copyCustom(state.deposit, (row) => `${row.id}\t${row.amount}`, "depositMessage"))
-$("copyDepositRefBtn").addEventListener("click", () => copyCustom(state.deposit, (row) => row.refNumb || "", "depositMessage"))
-$("clearDepositBtn").addEventListener("click", clearDeposit)
-
-$("historyCoinFile").addEventListener("change", handleHistoryCoinFile)
-$("copyHistoryCoinBtn").addEventListener("click", () => copyCustom(state.historyCoin, (row) => `${row.id}\t${row.coin}`, "historyCoinMessage"))
-$("clearHistoryCoinBtn").addEventListener("click", clearHistoryCoin)
-
-$("historyDpPgaFile").addEventListener("change", handleHistoryDpPgaFile)
-$("copyHistoryDpPgaRefAmountBtn").addEventListener("click", () => copyCustom(state.historyDpPga, (row) => `${row.refNumber}\t${row.amount}`, "historyDpPgaMessage"))
-$("clearHistoryDpPgaBtn").addEventListener("click", clearHistoryDpPga)
-
-$("historyWdPgaFile").addEventListener("change", handleHistoryWdPgaFile)
-$("copyHistoryWdPgaIdAmountBtn").addEventListener("click", () => copyCustom(state.historyWdPga, (row) => `${row.id}\t${row.amount}`, "historyWdPgaMessage"))
-$("copyHistoryWdPgaRefBtn").addEventListener("click", () => copyCustom(state.historyWdPga, (row) => row.refNumber, "historyWdPgaMessage"))
-$("clearHistoryWdPgaBtn").addEventListener("click", clearHistoryWdPga)
-
-$("parseAdminBtn").addEventListener("click", parseAdmin)
-$("copyAdminBtn").addEventListener("click", () => {
-  const text = state.admin.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
-  copyText(text, "adminMessage")
-})
-$("clearAdminBtn").addEventListener("click", clearAdmin)
-
-$("cashbackFile").addEventListener("change", handleCashbackFile)
-$("clearCashbackBtn").addEventListener("click", clearCashback)
-
-document.querySelectorAll("[data-copy-cashback]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const index = Number(button.dataset.copyCashback)
-    copyCustom(state.cashbackTables[index], (row) => `${row.id}\t${stripCashbackDecimals(row.amount)}`, "cashbackMessage")
+  document.querySelectorAll(".nav-btn").forEach((button) => {
+    button.addEventListener("click", () => switchTab(button.dataset.tab))
   })
-})
 
-document.querySelectorAll("[data-sort-table]").forEach((header) => {
-  header.addEventListener("click", () => sortTable(header.dataset.sortTable, header.dataset.sortKey))
-})
+  $("darkModeBtn")?.addEventListener("click", () => setTheme("dark"))
+  $("lightModeBtn")?.addEventListener("click", () => setTheme("light"))
+  $("accentColorInput")?.addEventListener("input", (event) => setAccentColor(event.target.value))
+  $("toggleMenuManagerBtn")?.addEventListener("click", () => {
+    $("menuManager")?.classList.toggle("hidden")
+  })
+  $("toggleSidebarBtn")?.addEventListener("click", toggleSidebar)
+  $("settingsPanel")?.addEventListener("click", (event) => {
+    event.stopPropagation()
+  })
+  $("toggleThemeBtn")?.addEventListener("click", (event) => {
+    event.stopPropagation()
+    toggleTheme()
+  })
+  document.querySelectorAll(".menu-visibility-toggle").forEach((checkbox) => {
+    checkbox.addEventListener("change", () => toggleMenuVisibility(checkbox.dataset.menuTab, checkbox.checked))
+  })
+
+  $("parseWithdrawBtn")?.addEventListener("click", parseWithdraw)
+  $("copyWithdrawBtn")?.addEventListener("click", () => {
+    const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
+    copyText(text, "withdrawMessage")
+  })
+  $("clearWithdrawBtn")?.addEventListener("click", clearWithdraw)
+
+  $("parseWdQrisBtn")?.addEventListener("click", parseWdQris)
+  $("copyWdQrisMemberBtn")?.addEventListener("click", () => {
+    copyCustom(state.wdQris, (row) => `${row.member}\t${row.nominal}\t${row.nominal}`, "wdQrisMessage")
+  })
+  $("copyWdQrisTransactionBtn")?.addEventListener("click", () => {
+    copyCustom(state.wdQris, (row) => row.transactionId, "wdQrisMessage")
+  })
+  $("clearWdQrisBtn")?.addEventListener("click", clearWdQris)
+
+  $("parseDpQrisBtn")?.addEventListener("click", parseDpQris)
+  $("copyDpQrisIdAmountBtn")?.addEventListener("click", () => {
+    copyCustom(state.dpQris, (row) => `${row.paid}\t${row.id}\t${row.amount}\t${row.amount}`, "dpQrisMessage")
+  })
+  $("copyDpQrisTransactionBtn")?.addEventListener("click", () => {
+    copyCustom(state.dpQris, (row) => row.transactionId, "dpQrisMessage")
+  })
+  $("clearDpQrisBtn")?.addEventListener("click", clearDpQris)
+
+  $("depositFile")?.addEventListener("change", handleDepositFile)
+  $("copyDepositIdAmountBtn")?.addEventListener("click", () => copyCustom(state.deposit, (row) => `${row.id}\t${row.amount}`, "depositMessage"))
+  $("copyDepositRefBtn")?.addEventListener("click", () => copyCustom(state.deposit, (row) => row.refNumb || "", "depositMessage"))
+  $("clearDepositBtn")?.addEventListener("click", clearDeposit)
+
+  $("historyCoinFile")?.addEventListener("change", handleHistoryCoinFile)
+  $("copyHistoryCoinBtn")?.addEventListener("click", () => copyCustom(state.historyCoin, (row) => `${row.id}\t${row.coin}`, "historyCoinMessage"))
+  $("clearHistoryCoinBtn")?.addEventListener("click", clearHistoryCoin)
+
+  $("historyDpPgaFile")?.addEventListener("change", handleHistoryDpPgaFile)
+  $("copyHistoryDpPgaRefAmountBtn")?.addEventListener("click", () => copyCustom(state.historyDpPga, (row) => `${row.refNumber}\t${row.amount}`, "historyDpPgaMessage"))
+  $("clearHistoryDpPgaBtn")?.addEventListener("click", clearHistoryDpPga)
+
+  $("historyWdPgaFile")?.addEventListener("change", handleHistoryWdPgaFile)
+  $("copyHistoryWdPgaIdAmountBtn")?.addEventListener("click", () => copyCustom(state.historyWdPga, (row) => `${row.id}\t${row.amount}`, "historyWdPgaMessage"))
+  $("copyHistoryWdPgaRefBtn")?.addEventListener("click", () => copyCustom(state.historyWdPga, (row) => row.refNumber, "historyWdPgaMessage"))
+  $("clearHistoryWdPgaBtn")?.addEventListener("click", clearHistoryWdPga)
+
+  $("parseAdminBtn")?.addEventListener("click", parseAdmin)
+  $("copyAdminBtn")?.addEventListener("click", () => {
+    const text = state.admin.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
+    copyText(text, "adminMessage")
+  })
+  $("clearAdminBtn")?.addEventListener("click", clearAdmin)
+
+  $("cashbackFile")?.addEventListener("change", handleCashbackFile)
+  $("clearCashbackBtn")?.addEventListener("click", clearCashback)
+
+  document.querySelectorAll("[data-copy-cashback]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.copyCashback)
+      copyCustom(state.cashbackTables[index], (row) => `${row.id}\t${stripCashbackDecimals(row.amount)}`, "cashbackMessage")
+    })
+  })
+
+  document.querySelectorAll("[data-sort-table]").forEach((header) => {
+    header.addEventListener("click", () => sortTable(header.dataset.sortTable, header.dataset.sortKey))
+  })
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootApp)
+} else {
+  bootApp()
+}
 
 function initInteractionGuards() {
   document.addEventListener("contextmenu", (event) => {
