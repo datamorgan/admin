@@ -1917,9 +1917,11 @@
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    background: rgba(0, 0, 0, 0.88) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    background:
+      linear-gradient(rgba(0, 0, 0, 0.70), rgba(0, 0, 0, 0.85)),
+      url("https://ik.imagekit.io/zncdcwxdi/Golden%20Dragon%20Casino%20Fantasy%20Banner.png") center / cover no-repeat !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
     padding: 20px !important;
     margin: 0 !important;
     width: 100vw !important;
