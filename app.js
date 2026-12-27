@@ -1080,57 +1080,75 @@ function parseAdmin() {
   }
 
   const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
-  let count = 0
-  let sum = 0
-  let html = ""
+  const result = []
 
-  for (let i = 0; i < lines.length; i++) {
-    const parts = lines[i].split(/\s+/)
-    if (parts.length >= 2 && !isNaN(parts[0])) {
-      const username = parts.slice(1).join(" ").toLowerCase()
-      let amount = "0"
-      let name = ""
+  // Deteksi: kalau ada pola "lalatogel" / "NOTE" -> pakai parser format lama
+  const isOldFormat = lines.some((l) => /^\s*lalatogel\s*$/i.test(l)) || lines.some((l) => l === "NOTE")
 
-      if (i + 1 < lines.length) {
-        const sParts = lines[i + 1].split(/\s+/)
-        for (let j = 2; j < sParts.length; j++) {
-          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
-            amount = sParts[j]
-            break
+  if (isOldFormat) {
+    // Parser format lama (blok lalatogel ... NOTE)
+    for (let i = 0; i < lines.length; i++) {
+      if (!/^\s*lalatogel\s*$/i.test(lines[i])) continue
+      const block = []
+      for (let j = i; j < lines.length && block.length < 50; j++) {
+        block.push(lines[j])
+        if (lines[j].trim() === "NOTE") {
+          const get = (index) => (block[index - 1] || "").trim()
+          const amountRaw = get(15).replace(/^Rp\s*/i, "")
+          const amount = formatNumber(parseAmount(amountRaw))
+          const id = get(9).toLowerCase()
+          const name = get(11).toUpperCase()
+          if (id && name && amount) {
+            result.push({ username: id, amount, name })
           }
-        }
-      }
-
-      let sIndex = i + 2
-      while (sIndex < lines.length && sIndex < i + 5) {
-        if (lines[sIndex].includes(",")) {
-          const bParts = lines[sIndex].split(",").map((p) => p.trim())
-          if (bParts.length >= 3) name = bParts[2].toUpperCase()
+          i = j
           break
         }
-        sIndex++
       }
+    }
+  } else {
+    // Parser format baru (username / amount / name)
+    for (let i = 0; i < lines.length; i++) {
+      const parts = lines[i].split(/\s+/)
+      if (parts.length >= 2 && !isNaN(parts[0])) {
+        const username = parts.slice(1).join(" ").toLowerCase()
+        let amount = "0"
+        let name = ""
 
-      if (username && amount && name) {
-        state.admin.push({ username, amount, name })
-        sum += parseInt(amount.replace(/,/g, ""), 10) || 0
-        count++
-        html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+        if (i + 1 < lines.length) {
+          const sParts = lines[i + 1].split(/\s+/)
+          for (let j = 2; j < sParts.length; j++) {
+            if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
+              amount = sParts[j]
+              break
+            }
+          }
+        }
+
+        let sIndex = i + 2
+        while (sIndex < lines.length && sIndex < i + 5) {
+          if (lines[sIndex].includes(",")) {
+            const bParts = lines[sIndex].split(",").map((p) => p.trim())
+            if (bParts.length >= 3) name = bParts[2].toUpperCase()
+            break
+          }
+          sIndex++
+        }
+
+        if (username && amount && name) {
+          result.push({ username, amount, name })
+        }
       }
     }
   }
 
-  tbody.innerHTML = html
-  $("adminStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw</span><strong>${count}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
-  `
-  $("adminResultCard")?.classList.toggle("hidden", count === 0)
+  state.admin = result
+  renderAdmin()
 
-  if (count === 0) {
+  if (state.admin.length === 0) {
     showMessage("adminMessage", "Tidak ada data valid yang berhasil diparse.", "error")
   } else {
-    showMessage("adminMessage", `${count} Withdraw berhasil di parse`)
+    showMessage("adminMessage", `${state.admin.length} Withdraw berhasil di parse`)
   }
 }
 
