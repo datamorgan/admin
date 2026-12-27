@@ -1111,7 +1111,6 @@ function parseAdmin() {
   }
 
   // 2) FORMAT TABEL MENTAH (baris ada "Withdraw" + "Locked")
-  //    contoh: 1 kalwa Withdraw 2026-12-28 02:50:33 Locked 50,000 ... DANA, 081382536139, Kalwa
   const tableRows = []
   for (const line of lines) {
     if (!/withdraw/i.test(line) || !/locked/i.test(line)) continue
@@ -1121,9 +1120,14 @@ function parseAdmin() {
 
     let amount = "0"
     const afterLocked = line.split(/locked/i)[1] || line
-    const mAmount = afterLocked.match(/([0-9][0-9.,]*)/)
-    if (mAmount) {
-      amount = formatNumber(parseAmount(mAmount[1]))
+    const allNums = afterLocked.match(/[0-9][0-9.,]*/g) || []
+    const candidate = allNums.find((n) => {
+      const clean = n.replace(/\D/g, "")
+      if (clean.startsWith("08") && clean.length > 10) return false
+      return n.includes(",") || clean.length >= 4
+    })
+    if (candidate) {
+      amount = formatNumber(parseAmount(candidate))
     }
 
     let name = ""
