@@ -582,15 +582,38 @@ function renderHistoryWdPga() {
 function renderAdmin() {
   const rows = state.admin
   if (!$("adminTableBody")) return
+
   $("adminTableBody").innerHTML = rows
-    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
+    .map((r) => `
+      <tr>
+        <td>${escapeHtml(r.username)}</td>
+        <td class="empty-cell">[Kosong]</td>
+        <td class="admin-wd-amount">${escapeHtml(r.amount)}</td>
+        <td class="empty-cell">[Kosong]</td>
+        <td class="empty-cell">[Kosong]</td>
+        <td class="empty-cell">[Rumus]</td>
+        <td>${escapeHtml(r.name)}</td>
+      </tr>
+    `)
     .join("")
 
-  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
+  const sum = rows.reduce(
+  (s, r) => s + parseAmount(r.amount),
+  0
+)
+
   $("adminStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw</span><strong>${rows.length}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+    <div class="stat">
+      <span>ACTIVE NODES</span>
+      <strong>${rows.length}</strong>
+    </div>
+    <div class="stat">
+      <span>BUFFER AGGREGATION</span>
+      <strong>Rp</strong>
+      <small>${sum.toLocaleString("id-ID")}</small>
+    </div>
   `
+
   $("adminResultCard").classList.toggle("hidden", rows.length === 0)
 }
 
