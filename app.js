@@ -623,6 +623,7 @@ function parseWithdraw() {
 
   const result = []
 
+  // ---- MODE A: tab-separated spreadsheet ----
   const hasTab = lines.some((l) => l.includes("\t"))
   if (hasTab) {
     lines.forEach((line) => {
@@ -639,35 +640,42 @@ function parseWithdraw() {
       result.push({ username: user, amount, name })
     })
   } else {
+    // ---- MODE B: blok SEND PGA / NOTE ----
     let blocks = input.split(/NOTE/i).map((b) => b.trim()).filter(Boolean)
 
     if (blocks.length <= 1) {
-      const blocks2 = []
-      let current = []
-      lines.forEach((l) => {
-        if (/^[A-Z][A-Z0-9\s]{2,}$/.test(l) && current.length >= 3) {
-          blocks2.push(current.join("\n"))
-          current = [l]
-        } else {
-          current.push(l)
-        }
-      })
-      if (current.length) blocks2.push(current.join("\n"))
-      blocks = blocks2
+      blocks = input.split(/SEND\s*PGA/i).map((b) => b.trim()).filter(Boolean)
     }
 
     blocks.forEach((block) => {
       const bLines = block.split("\n").map((l) => l.trim()).filter(Boolean)
       if (bLines.length < 5) return
 
-      const timeIdx = bLines.findIndex((l) => /\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i.test(l))
-      const user = (timeIdx >= 0 && bLines[timeIdx + 1] ? bLines[timeIdx + 1] : bLines[4] || "").toLowerCase()
+      let user = ""
+      let amount = ""
+      let name = ""
 
-      const amtIdx = bLines.findIndex(
-        (l, idx) => idx > (timeIdx >= 0 ? timeIdx : 0) && /^[0-9.,]+$/.test(l) && l.replace(/\D/g, "").length >= 3
-      )
-      const amount = amtIdx >= 0 ? bLines[amtIdx] : bLines[5] || ""
-      const name = (bLines[amtIdx >= 0 ? amtIdx + 1 : 6] || "").toUpperCase()
+      for (const l of bLines) {
+        if (/^(SEND PGA|ALLOW GRAB|REJECT|NOTE)$/i.test(l)) continue
+
+        if (!amount && /^[0-9.,]+$/.test(l) && l.replace(/\D/g, "").length >= 3) {
+          amount = l
+          continue
+        }
+
+        if (!user && /^[a-z0-9]{3,20}$/i.test(l) && !/^\d+$/.test(l)) {
+          user = l.toLowerCase()
+          continue
+        }
+
+        if (user && amount && !name) {
+          name = l.toUpperCase()
+        }
+      }
+
+      if (!user && bLines[4]) user = bLines[4].toLowerCase()
+      if (!amount && bLines[5]) amount = bLines[5]
+      if (!name && bLines[6]) name = bLines[6].toUpperCase()
 
       if (user && amount && name) {
         result.push({ username: user, amount, name })
