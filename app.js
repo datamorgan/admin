@@ -526,7 +526,7 @@ function renderWithdraw() {
   if (!tbody) return
 
   tbody.innerHTML = rows
-    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
+    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td>[Kosong]</td><td style="font-weight:700;">${escapeHtml(r.amount)}</td><td>[Kosong]</td><td>[Kosong]</td><td>[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
     .join("")
 
   const sum = rows.reduce((s, r) => s + parseAmount(r.amount), 0)
@@ -613,10 +613,51 @@ function renderCashback() {
     return
   }
 
-  const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
   let count = 0
   let sum = 0
   let html = ""
+
+  // ===== MODE 1: MOTION MODE (NOTE-based block) =====
+  if (/NOTE/i.test(input)) {
+    const blocks = input.split(/NOTE/i).map((b) => b.trim()).filter((b) => b.length > 0)
+
+    blocks.forEach((b) => {
+      const lines = b.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
+      if (lines.length >= 10) {
+        const user = (lines[4] || "").toLowerCase().trim()
+        const name = (lines[5] || "").toUpperCase().trim()
+        const amt = (lines[8] || "").replace(/Rp/i, "").trim()
+        const num = parseAmount(amt)
+
+        if (user && amt && name) {
+          state.withdraw.push({ username: user, amount: amt, name })
+          sum += num
+          count++
+          html += `<tr><td>${escapeHtml(user)}</td><td>[Kosong]</td><td style="font-weight:700;">${escapeHtml(amt)}</td><td>[Kosong]</td><td>[Kosong]</td><td>[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+        }
+      }
+    })
+
+    tbody.innerHTML = html
+    const statsEl = $("withdrawStats")
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <div class="stat"><span>Total Withdraw PGA</span><strong>${count}</strong></div>
+        <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+      `
+    }
+    $("withdrawResultCard")?.classList.toggle("hidden", count === 0)
+
+    if (count === 0) {
+      showMessage("withdrawMessage", "Tidak ada data valid yang berhasil diparse.", "error")
+    } else {
+      showMessage("withdrawMessage", `${count} Withdraw berhasil di parse`)
+    }
+    return
+  }
+
+  // ===== MODE 2: FORMAT LAMA (baris angka + username) =====
+  const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
 
   for (let i = 0; i < lines.length; i++) {
     const parts = lines[i].split(/\s+/)
@@ -649,7 +690,7 @@ function renderCashback() {
         state.withdraw.push({ username, amount, name })
         sum += parseAmount(amount)
         count++
-        html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+        html += `<tr><td>${escapeHtml(username)}</td><td>[Kosong]</td><td style="font-weight:700;">${escapeHtml(amount)}</td><td>[Kosong]</td><td>[Kosong]</td><td>[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
       }
     }
   }
