@@ -663,7 +663,7 @@ function parseWithdraw() {
       result.push({ username: user, amount, name })
     })
   } else {
-    // ---- MODE B: blok SEND PGA / NOTE / JUARATOGEL ----
+    // ---- MODE B: blok SEND PGA / NOTE / LALATOGEL ----
     let blocks = []
 
     if (/NOTE/i.test(input)) {
@@ -701,7 +701,7 @@ function parseWithdraw() {
       // Minimum 2 baris aja
       if (bLines.length < 2) return
 
-      const skipWords = /^(SEND PGA|ALLOW GRAB|REJECT|NOTE|JUARATOGEL|LALATOGEL|BANK|NO REK|KETERANGAN)$/i
+      const skipWords = /^(SEND PGA|ALLOW GRAB|REJECT|NOTE|LALATOGEL|LALATOGEL|BANK|NO REK|KETERANGAN)$/i
 
       let user = ""
       let amount = ""
@@ -1279,15 +1279,9 @@ function parseAdmin() {
       amount = formatNumber(parseAmount(candidate))
     }
 
-    let name = ""
-    const mName = line.match(/([A-Za-z]+)\s*$/)
-    if (mName) name = mName[1].toUpperCase()
-
-    if (username && amount && amount !== "0" && name) {
-      tableRows.push({ username, amount, name })
-    }
-  }
-
+let name = ""
+const mName = line.match(/([A-Za-z][A-Za-z .'-]*)\s*$/)
+if (mName) name = mName[1].trim().toUpperCase()
   if (tableRows.length > 0) {
     state.admin = tableRows
     renderAdmin()
