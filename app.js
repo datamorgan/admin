@@ -49,6 +49,13 @@ function bootApp() {
     checkbox.addEventListener("change", () => toggleMenuVisibility(checkbox.dataset.menuTab, checkbox.checked))
   })
 
+  $("parseWithdrawBtn")?.addEventListener("click", parseWithdraw)
+  $("copyWithdrawBtn")?.addEventListener("click", () => {
+    const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
+    copyText(text, "withdrawMessage")
+  })
+  $("clearWithdrawBtn")?.addEventListener("click", clearWithdraw)
+
   $("parseWdQrisBtn")?.addEventListener("click", parseWdQris)
   $("copyWdQrisMemberBtn")?.addEventListener("click", () => {
     copyCustom(state.wdQris, (row) => `${row.member}\t${row.nominal}\t${row.nominal}`, "wdQrisMessage")
@@ -365,12 +372,9 @@ function secondsSinceMidnight(ms) {
 }
 
 function showMessage(slotId, text, type = "success") {
-  const el = $(slotId)
-  if (!el) return
-  el.innerHTML = `<div class="message ${type}">${escapeHtml(text)}</div>`
+  $(slotId).innerHTML = `<div class="message ${type}">${text}</div>`
   setTimeout(() => {
-    const still = $(slotId)
-    if (still) still.innerHTML = ""
+    if ($(slotId)) $(slotId).innerHTML = ""
   }, 3200)
 }
 
@@ -518,29 +522,17 @@ function initLoginGate() {
 
 function renderWithdraw() {
   const rows = state.withdraw
-  const tbody = $("pgaMotionTableBody")
-  if (!tbody) return
-
-  tbody.innerHTML = rows
-    .map(
-      (r) => `<tr>
-        <td>${escapeHtml(r.username)}</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td style="font-weight:700;">${escapeHtml(r.amount)}</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td class="empty-cell">[Rumus]</td>
-        <td>${escapeHtml(r.name)}</td>
-      </tr>`
-    )
+  if (!$("withdrawTableBody")) return
+  $("withdrawTableBody").innerHTML = rows
+    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
     .join("")
 
-  const sum = rows.reduce((s, r) => s + (parseAmount(r.amount) || 0), 0)
-
-  const txEl = $("pgaTotalTx")
-  const amtEl = $("pgaTotalAmount")
-  if (txEl) txEl.innerText = rows.length
-  if (amtEl) amtEl.innerText = sum.toLocaleString("id-ID")
+  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
+  $("withdrawStats").innerHTML = `
+    <div class="stat"><span>Total Withdraw PGA</span><strong>${rows.length}</strong></div>
+    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+  `
+  $("withdrawResultCard").classList.toggle("hidden", rows.length === 0)
 }
 
 function renderWdQris() {
@@ -582,38 +574,15 @@ function renderHistoryWdPga() {
 function renderAdmin() {
   const rows = state.admin
   if (!$("adminTableBody")) return
-
   $("adminTableBody").innerHTML = rows
-    .map((r) => `
-      <tr>
-        <td>${escapeHtml(r.username)}</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td class="admin-wd-amount">${escapeHtml(r.amount)}</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td class="empty-cell">[Kosong]</td>
-        <td class="empty-cell">[Rumus]</td>
-        <td>${escapeHtml(r.name)}</td>
-      </tr>
-    `)
+    .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
     .join("")
 
-  const sum = rows.reduce(
-  (s, r) => s + parseAmount(r.amount),
-  0
-)
-
+  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
   $("adminStats").innerHTML = `
-    <div class="stat">
-      <span>ACTIVE NODES</span>
-      <strong>${rows.length}</strong>
-    </div>
-    <div class="stat">
-      <span>BUFFER AGGREGATION</span>
-      <strong>Rp</strong>
-      <small>${sum.toLocaleString("id-ID")}</small>
-    </div>
+    <div class="stat"><span>Total Withdraw</span><strong>${rows.length}</strong></div>
+    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
   `
-
   $("adminResultCard").classList.toggle("hidden", rows.length === 0)
 }
 
@@ -624,181 +593,76 @@ function renderCashback() {
   const hasData = state.cashbackTables.some((table) => table.length > 0)
   $("cashbackGrid").classList.toggle("hidden", !hasData)
 }
-function parseWithdraw() {
-  const inputEl = $("pgaMotionInput")
-  const tbody = $("pgaMotionTableBody")
+  function parseWithdraw() {
+  const inputEl = $("withdrawInput")
+  const tbody = $("withdrawTableBody")
   if (!inputEl || !tbody) return
 
   const input = inputEl.value
+  tbody.innerHTML = ""
   state.withdraw = []
 
   if (!input.trim()) {
     renderWithdraw()
-    showMessage("pgaMotionMessage", "Tempel data withdraw terlebih dahulu.", "error")
+    showMessage("withdrawMessage", "Tempel data withdraw terlebih dahulu.", "error")
     return
   }
 
-  const rawLines = input
-    .replace(/\r/g, "")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0)
+  const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0)
+  let count = 0
+  let sum = 0
+  let html = ""
 
-  const result = []
-
-  // ---- MODE A: tab-separated spreadsheet ----
-  const hasTab = rawLines.some((l) => l.includes("\t"))
-  if (hasTab) {
-    rawLines.forEach((line) => {
-      const cells = line.split("\t").map((c) => c.trim())
-      const user = (cells[0] || "").toLowerCase()
-      const amount = (cells[2] || "").trim()
-      const name = (cells[6] || cells[cells.length - 1] || "").toUpperCase()
-
-      if (!user || user === "username") return
-      if (!/[a-z]/.test(user)) return
-      if (!amount || !name) return
-      if (name === "KETERANGAN") return
-
-      result.push({ username: user, amount, name })
-    })
-  } else {
-    // ---- MODE B: blok SEND PGA / NOTE / LALATOGEL ----
-    let blocks = []
-
-    if (/NOTE/i.test(input)) {
-      blocks = input.split(/NOTE/i).map((b) => b.trim()).filter(Boolean)
-    } else if (/SEND\s*PGA/i.test(input)) {
-      blocks = input.split(/SEND\s*PGA/i).map((b) => b.trim()).filter(Boolean)
-    }
-
-    // Kalau nggak ada NOTE / SEND PGA, split by provider header
-    if (blocks.length <= 1) {
-      const blocks2 = []
-      let current = []
-      rawLines.forEach((l) => {
-        if (/^[A-Z][A-Z0-9\s]{3,}$/.test(l) && !/^\d+$/.test(l)) {
-          if (current.length >= 3) {
-            blocks2.push(current.join("\n"))
-            current = [l]
-          } else {
-            current.push(l)
-          }
-        } else {
-          current.push(l)
-        }
-      })
-      if (current.length) blocks2.push(current.join("\n"))
-      blocks = blocks2
-    }
-
-    blocks.forEach((block) => {
-      const bLines = block
-        .split("\n")
-        .map((l) => l.trim())
-        .filter((l) => l.length > 0)
-
-      // Minimum 2 baris aja
-      if (bLines.length < 2) return
-
-      const skipWords = /^(SEND PGA|ALLOW GRAB|REJECT|NOTE|LALATOGEL|LALATOGEL|BANK|NO REK|KETERANGAN)$/i
-
-      let user = ""
-      let amount = ""
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(/\s+/)
+    if (parts.length >= 2 && !isNaN(parts[0])) {
+      const username = parts.slice(1).join(" ").toLowerCase()
+      let amount = "0"
       let name = ""
 
-      for (const l of bLines) {
-        if (skipWords.test(l)) continue
-
-        // skip tanggal & jam
-        if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(l)) continue
-        if (/\d{1,2}:\d{2}(:\d{2})?\s*(AM|PM)?/i.test(l)) continue
-        if (/^\d+$/.test(l)) continue
-
-        // amount: angka (boleh ada Rp, koma, titik)
-        if (!amount && /^(Rp\s*)?[0-9.,]+$/i.test(l) && l.replace(/\D/g, "").length >= 3) {
-          amount = l.replace(/^Rp\s*/i, "").trim()
-          continue
-        }
-
-        // user: alfanumerik (boleh _ dan -), 3-30 char, ada huruf
-        if (!user && /^[a-z0-9_.\-]{3,30}$/i.test(l) && /[a-z]/i.test(l)) {
-          user = l.toLowerCase()
-          continue
-        }
-
-        // name: sisa baris
-        if (user && amount && !name) {
-          name = l.toUpperCase()
+      if (i + 1 < lines.length) {
+        const sParts = lines[i + 1].split(/\s+/)
+        for (let j = 2; j < sParts.length; j++) {
+          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
+            amount = sParts[j]
+            break
+          }
         }
       }
 
-      if (user && amount && name) {
-        result.push({ username: user, amount, name })
+      let sIndex = i + 2
+      while (sIndex < lines.length && sIndex < i + 5) {
+        if (lines[sIndex].includes(",")) {
+          const bParts = lines[sIndex].split(",").map((p) => p.trim())
+          if (bParts.length >= 3) name = bParts[2].toUpperCase()
+          break
+        }
+        sIndex++
       }
-    })
+
+      if (username && amount && name) {
+        state.withdraw.push({ username, amount, name })
+        sum += parseInt(amount.replace(/,/g, ""), 10) || 0
+        count++
+        html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
+      }
+    }
   }
 
-  state.withdraw = result
-  renderWithdraw()
+  tbody.innerHTML = html
+  $("withdrawStats").innerHTML = `
+    <div class="stat"><span>Total Withdraw PGA</span><strong>${count}</strong></div>
+    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+  `
+  $("withdrawResultCard")?.classList.toggle("hidden", count === 0)
 
-  if (result.length === 0) {
-    showMessage("pgaMotionMessage", "Tidak ada data valid yang berhasil diparse.", "error")
+  if (count === 0) {
+    showMessage("withdrawMessage", "Tidak ada data valid yang berhasil diparse.", "error")
   } else {
-    showMessage("pgaMotionMessage", `${result.length} data berhasil di parse`, "success")
+    showMessage("withdrawMessage", `${count} Withdraw berhasil di parse`)
   }
 }
 
-function handlePgaMotionPaste(e) {
-  e.preventDefault()
-  const el = $("pgaMotionInput")
-  if (!el) return
-  el.value = (e.clipboardData || window.clipboardData).getData("text")
-  parseWithdraw()
-}
-
-function filterPgaMotionTable() {
-  const q = ($("pgaMotionSearch")?.value || "").toLowerCase()
-  document.querySelectorAll("#pgaMotionTableBody tr").forEach((row) => {
-    row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none"
-  })
-}
-
-function copyPgaMotionData() {
-  if (!state.withdraw.length) return showMessage("pgaMotionMessage", "Tidak ada data.", "error")
-  const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t\t\t\t${i.name}`).join("\n")
-  navigator.clipboard.writeText(text)
-    .then(() => showMessage("pgaMotionMessage", "Data berhasil dicopy!"))
-    .catch(() => showMessage("pgaMotionMessage", "Gagal copy ke clipboard.", "error"))
-}
-
-function exportPgaMotionData() {
-  if (!state.withdraw.length) return showMessage("pgaMotionMessage", "Tidak ada data.", "error")
-  const text = state.withdraw.map((i) => `${i.username}\t\t${i.amount}\t${i.name}`).join("\n")
-  const blob = new Blob([text], { type: "text/plain" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = "pga_motion_data.txt"
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
-}
-
-function clearPgaMotionData() {
-  const el = $("pgaMotionInput")
-  if (el) el.value = ""
-  const tb = $("pgaMotionTableBody")
-  if (tb) tb.innerHTML = ""
-  state.withdraw = []
-  const txEl = $("pgaTotalTx")
-  const amtEl = $("pgaTotalAmount")
-  if (txEl) txEl.innerText = "0"
-  if (amtEl) amtEl.innerText = "0"
-  const msg = $("pgaMotionMessage")
-  if (msg) msg.innerHTML = ""
-}
 function parseWdQris() {
   const input = $("wdQrisInput").value.trim()
   if (!input) {
@@ -1279,9 +1143,15 @@ function parseAdmin() {
       amount = formatNumber(parseAmount(candidate))
     }
 
-let name = ""
-const mName = line.match(/([A-Za-z][A-Za-z .'-]*)\s*$/)
-if (mName) name = mName[1].trim().toUpperCase()
+    let name = ""
+    const mName = line.match(/([A-Za-z]+)\s*$/)
+    if (mName) name = mName[1].toUpperCase()
+
+    if (username && amount && amount !== "0" && name) {
+      tableRows.push({ username, amount, name })
+    }
+  }
+
   if (tableRows.length > 0) {
     state.admin = tableRows
     renderAdmin()
@@ -1466,6 +1336,12 @@ function sortTable(tableName, key) {
   if (tableName === "withdraw") renderWithdraw()
   if (tableName === "deposit") renderDeposit()
   if (tableName === "admin") renderAdmin()
+}
+
+function clearWithdraw() {
+  state.withdraw = []
+  $("withdrawInput").value = ""
+  renderWithdraw()
 }
 
 function updateWdQrisStats() {
@@ -2157,4 +2033,4 @@ function renderPola() {
 
 document.addEventListener("DOMContentLoaded", () => {
   renderPola();
-});
+});	
