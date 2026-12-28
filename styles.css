@@ -34,9 +34,8 @@
       color: var(--text);
       background:
         linear-gradient(rgba(0, 0, 0, 0.80), rgba(0, 0, 0, 0.90)),
-        url("https://ik.imagekit.io/zncdcwxdi/Golden%20Dragon%20LALATOGEL%20Jackpot%20Banner.png") center / cover no-repeat fixed,
+        url("https://ik.imagekit.io/zncdcwxdi/Golden%20Dragon%20LALATOGEL%20Jackpot%20Banner.png") center / cover no-repeat,
         linear-gradient(135deg, #000000 0%, #050505 28%, #0b0b0c 62%, #151618 100%);
-      background-attachment: fixed;
     }
 
     html {
@@ -95,9 +94,8 @@
     body[data-theme="light"] {
       background:
         linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.90)),
-        url("https://ik.imagekit.io/zncdcwxdi/Golden%20Dragon%20LALATOGEL%20Jackpot%20Banner.png") center / cover no-repeat fixed,
+        url("https://ik.imagekit.io/zncdcwxdi/Golden%20Dragon%20LALATOGEL%20Jackpot%20Banner.png") center / cover no-repeat,
         linear-gradient(135deg, #ffffff 0%, #ffffff 45%, #ffffff 100%);
-      background-attachment: fixed;
     }
 
     button,
@@ -124,8 +122,8 @@
         linear-gradient(180deg, var(--glass-highlight), var(--glass-lowlight)),
         rgba(255, 255, 255, 0.025);
       border: 1px solid var(--border);
-      backdrop-filter: blur(22px) saturate(120%);
-      -webkit-backdrop-filter: blur(22px) saturate(120%);
+      backdrop-filter: blur(14px) saturate(115%);
+      -webkit-backdrop-filter: blur(14px) saturate(115%);
       box-shadow: var(--shadow);
     }
 
@@ -2055,7 +2053,28 @@
     color: #9ca3af !important;
   }
 
-  body.login-locked {
-    overflow: hidden !important;
-  }
-  
+/* ===== LOGIN LOCKED — FINAL ===== */
+body.login-locked {
+  overflow: hidden !important;
+}
+
+body.login-locked .app-shell,
+body.login-locked .sidebar,
+body.login-locked .main,
+body.login-locked #app,
+body.login-locked main {
+  display: none !important;
+  content-visibility: hidden !important;
+}
+
+body.login-locked .glass,
+body.login-locked .sidebar,
+body.login-locked .card,
+body.login-locked .table-wrap,
+body.login-locked th,
+body.login-locked .btn.primary:hover,
+body.login-locked .btn.success:hover,
+body.login-locked .btn.danger:hover {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
