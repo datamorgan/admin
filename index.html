@@ -94,6 +94,10 @@
             <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="pola" checked />
             <span>POLA GACOR</span>
           </label>
+          <label class="menu-toggle-row">
+            <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="rekap" checked />
+            <span>REKAP USER</span>
+          </label>
         </div>
       </div>
 
@@ -110,6 +114,7 @@
         <button class="nav-btn" data-tab="historywdpga" data-full-label="HISTORY WD PGA" data-short-label="HWP">HISTORY WD PGA</button>
         <button class="nav-btn" data-tab="prediksi" data-full-label="PREDIKSI" data-short-label="PRD">PREDIKSI</button>
         <button class="nav-btn" data-tab="pola" data-full-label="POLA GACOR" data-short-label="POLA">POLA GACOR</button>
+        <button class="nav-btn" data-tab="rekap" data-full-label="REKAP USER" data-short-label="REKAP">REKAP USER</button>
       </nav>
 
       <div class="sidebar-controls">
@@ -713,6 +718,46 @@
           <div class="pola-container">
             <div class="section-head"><div><h3>POLA GACOR</h3><p>Generator pola provider &amp; manual.</p></div></div>
             <div id="polaApp"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="rekap-panel">
+        <div class="card glass">
+          <div class="section-head"><div><h3>REKAP USER</h3><p>Total transaksi per user dari data yang udah di-parse.</p></div></div>
+          <div class="wdqris-filters">
+            <input id="rekapSearch" class="filter-input" placeholder="🔍 Cari username..." autocomplete="off" />
+            <select id="rekapSource" class="filter-input">
+              <option value="all">Semua Sumber</option>
+              <option value="withdraw">Withdraw PGA</option>
+              <option value="admin">Withdraw Admin</option>
+              <option value="deposit">Deposit PGA</option>
+              <option value="wdqris">Withdraw QRIS</option>
+              <option value="dpqris">Deposit QRIS</option>
+              <option value="historyCoin">History Coin</option>
+              <option value="historyDpPga">History DP PGA</option>
+              <option value="historyWdPga">History WD PGA</option>
+            </select>
+            <button class="btn success" id="copyRekapBtn">COPY REKAP</button>
+            <button class="btn primary" id="renderRekapBtn">HITUNG ULANG</button>
+          </div>
+          <div id="rekapMessage" class="message-slot"></div>
+        </div>
+
+        <div class="card glass hidden" id="rekapResultCard">
+          <div class="stats" id="rekapStats"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>USERNAME</th>
+                  <th>SUMBER</th>
+                  <th>TOTAL TRANSAKSI</th>
+                  <th>TOTAL AMOUNT</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
