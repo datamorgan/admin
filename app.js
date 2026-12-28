@@ -521,18 +521,23 @@ function initLoginGate() {
 }
 
 function renderWithdraw() {
-  const rows = state.withdraw
-  if (!$("withdrawTableBody")) return
-  $("withdrawTableBody").innerHTML = rows
+  const rows = state.withdraw || []
+  const tbody = $("withdrawTableBody")
+  if (!tbody) return
+
+  tbody.innerHTML = rows
     .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(r.amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(r.name)}</td></tr>`)
     .join("")
 
-  const sum = rows.reduce((s, r) => s + (parseInt(String(r.amount).replace(/,/g, ""), 10) || 0), 0)
-  $("withdrawStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw PGA</span><strong>${rows.length}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
-  `
-  $("withdrawResultCard").classList.toggle("hidden", rows.length === 0)
+  const sum = rows.reduce((s, r) => s + parseAmount(r.amount), 0)
+  const statsEl = $("withdrawStats")
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat"><span>Total Withdraw PGA</span><strong>${rows.length}</strong></div>
+      <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+    `
+  }
+  $("withdrawResultCard")?.classList.toggle("hidden", rows.length === 0)
 }
 
 function renderWdQris() {
@@ -615,7 +620,7 @@ function renderCashback() {
 
   for (let i = 0; i < lines.length; i++) {
     const parts = lines[i].split(/\s+/)
-    if (parts.length >= 2 && !isNaN(parts[0])) {
+    if (parts.length >= 2 && /^\d+$/.test(parts[0])) {
       const username = parts.slice(1).join(" ").toLowerCase()
       let amount = "0"
       let name = ""
@@ -623,7 +628,7 @@ function renderCashback() {
       if (i + 1 < lines.length) {
         const sParts = lines[i + 1].split(/\s+/)
         for (let j = 2; j < sParts.length; j++) {
-          if (sParts[j].includes(",") || (!isNaN(sParts[j]) && sParts[j].length > 3)) {
+          if (sParts[j].includes(",") || (/^\d+$/.test(sParts[j]) && sParts[j].length > 3)) {
             amount = sParts[j]
             break
           }
@@ -640,9 +645,9 @@ function renderCashback() {
         sIndex++
       }
 
-      if (username && amount && name) {
+      if (username && amount && amount !== "0" && name) {
         state.withdraw.push({ username, amount, name })
-        sum += parseInt(amount.replace(/,/g, ""), 10) || 0
+        sum += parseAmount(amount)
         count++
         html += `<tr><td>${escapeHtml(username)}</td><td class="empty-cell">[Kosong]</td><td style="color:var(--text-primary);font-weight:700;">${escapeHtml(amount)}</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Kosong]</td><td class="empty-cell">[Rumus]</td><td>${escapeHtml(name)}</td></tr>`
       }
@@ -650,10 +655,13 @@ function renderCashback() {
   }
 
   tbody.innerHTML = html
-  $("withdrawStats").innerHTML = `
-    <div class="stat"><span>Total Withdraw PGA</span><strong>${count}</strong></div>
-    <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
-  `
+  const statsEl = $("withdrawStats")
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat"><span>Total Withdraw PGA</span><strong>${count}</strong></div>
+      <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(sum)}</strong></div>
+    `
+  }
   $("withdrawResultCard")?.classList.toggle("hidden", count === 0)
 
   if (count === 0) {
@@ -1340,7 +1348,10 @@ function sortTable(tableName, key) {
 
 function clearWithdraw() {
   state.withdraw = []
-  $("withdrawInput").value = ""
+  const inputEl = $("withdrawInput")
+  if (inputEl) inputEl.value = ""
+  const msgEl = $("withdrawMessage")
+  if (msgEl) msgEl.innerHTML = ""
   renderWithdraw()
 }
 
