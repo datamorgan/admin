@@ -222,11 +222,11 @@ function initTheme() {
 }
 
 function initAccentColor() {
-  let savedColor = "#f5d15f"
+  let savedColor = "#ffffff"
   try {
-    savedColor = localStorage.getItem("parser-accent-color") || "#f5d15f"
+    savedColor = localStorage.getItem("parser-accent-color") || "#ffffff"
   } catch {
-    savedColor = "#f5d15f"
+    savedColor = "#ffffff"
   }
   setAccentColor(savedColor)
   if ($("accentColorInput")) $("accentColorInput").value = savedColor
@@ -260,7 +260,7 @@ function hexToRgbString(hex) {
 }
 
 function setAccentColor(color) {
-  const hex = /^#[0-9a-fA-F]{6}$/.test(String(color || "").trim()) ? color : "#f5d15f"
+  const hex = /^#[0-9a-fA-F]{6}$/.test(String(color || "").trim()) ? color : "#ffffff"
   document.documentElement.style.setProperty("--custom-accent", hex)
   document.documentElement.style.setProperty("--custom-accent-rgb", hexToRgbString(hex))
   try {
