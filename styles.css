@@ -821,6 +821,22 @@
       outline-offset: 2px;
     }
 
+    select.filter-input {
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+      background-size: 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 36px;
+    }
+
+    body[data-theme="light"] select.filter-input option {
+      color: #111827;
+      background: #fff;
+    }
+
     body[data-theme="light"] .filter-input {
       background:
         linear-gradient(180deg, rgba(var(--custom-accent-rgb), 0.14), rgba(255, 255, 255, 0.5)),
