@@ -13,6 +13,7 @@ const state = {
   sidebarCollapsed: false,
   sort: {},
   predState: { pasaran: "", kategori: "", digitMax: 4, is5D: false },
+  rekapUser: [],
 }
 
 const $ = (id) => document.getElementById(id)
@@ -101,6 +102,18 @@ function bootApp() {
 
   $("cashbackFile")?.addEventListener("change", handleCashbackFile)
   $("clearCashbackBtn")?.addEventListener("click", clearCashback)
+
+  // REKAP USER
+  $("renderRekapBtn")?.addEventListener("click", renderRekapUser)
+  $("copyRekapBtn")?.addEventListener("click", () => {
+    if (!state.rekapUser.length) return showMessage("rekapMessage", "Belum ada data rekap.", "error")
+    const text = state.rekapUser
+      .map((r) => `${r.username}\t${r.source}\t${r.count}\t${r.totalAmount}`)
+      .join("\n")
+    copyText(text, "rekapMessage")
+  })
+  $("rekapSearch")?.addEventListener("input", renderRekapUser)
+  $("rekapSource")?.addEventListener("change", renderRekapUser)
 
   document.querySelectorAll("[data-copy-cashback]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -209,6 +222,10 @@ function switchTab(name) {
   document.querySelectorAll(".panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `${name}-panel`)
   })
+
+  if (name === "rekap") {
+    renderRekapUser()
+  }
 }
 
 function initTheme() {
@@ -606,6 +623,84 @@ function renderCashback() {
   })
   const hasData = state.cashbackTables.some((table) => table.length > 0)
   $("cashbackGrid").classList.toggle("hidden", !hasData)
+}
+
+/* ===== REKAP USER ===== */
+function buildRekapUser() {
+  const buckets = new Map()
+
+  const push = (username, source, amount) => {
+    const user = String(username || "").trim()
+    if (!user) return
+    const key = `${user.toLowerCase()}|${source}`
+    const num = parseAmount(amount)
+    if (!buckets.has(key)) {
+      buckets.set(key, { username: user, source, count: 0, totalValue: 0 })
+    }
+    const item = buckets.get(key)
+    item.count++
+    item.totalValue += num
+  }
+
+  state.withdraw.forEach((r) => push(r.username, "withdraw", r.amount))
+  state.admin.forEach((r) => push(r.username, "admin", r.amount))
+  state.deposit.forEach((r) => push(r.id, "deposit", r.amount))
+  state.wdQris.forEach((r) => push(r.member, "wdqris", r.nominal))
+  state.dpQris.forEach((r) => push(r.id, "dpqris", r.amount))
+  state.historyCoin.forEach((r) => push(r.id, "historyCoin", r.coinValue))
+  state.historyDpPga.forEach((r) => push(r.refNumber, "historyDpPga", r.amountValue))
+  state.historyWdPga.forEach((r) => push(r.id, "historyWdPga", r.amountValue))
+
+  return Array.from(buckets.values()).map((item) => ({
+    ...item,
+    totalAmount: formatNumber(item.totalValue),
+  }))
+}
+
+function renderRekapUser() {
+  const search = ($("rekapSearch")?.value || "").toLowerCase().trim()
+  const sourceFilter = $("rekapSource")?.value || "all"
+
+  let rows = buildRekapUser()
+
+  if (sourceFilter !== "all") {
+    rows = rows.filter((r) => r.source === sourceFilter)
+  }
+
+  if (search) {
+    rows = rows.filter((r) => r.username.toLowerCase().includes(search))
+  }
+
+  rows.sort((a, b) => b.totalValue - a.totalValue)
+
+  state.rekapUser = rows
+
+  const tbody = $("rekapTableBody")
+  if (tbody) {
+    tbody.innerHTML = rows
+      .map((r) => `<tr><td>${escapeHtml(r.username)}</td><td>${escapeHtml(r.source)}</td><td>${r.count}</td><td style="font-weight:700;">Rp ${escapeHtml(r.totalAmount)}</td></tr>`)
+      .join("")
+  }
+
+  const totalAmount = rows.reduce((s, r) => s + r.totalValue, 0)
+  const totalCount = rows.reduce((s, r) => s + r.count, 0)
+
+  const statsEl = $("rekapStats")
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat"><span>Total Baris Rekap</span><strong>${rows.length}</strong></div>
+      <div class="stat"><span>Total Transaksi</span><strong>${totalCount}</strong></div>
+      <div class="stat"><span>Total Amount</span><strong>Rp ${formatNumber(totalAmount)}</strong></div>
+    `
+  }
+
+  $("rekapResultCard")?.classList.toggle("hidden", rows.length === 0)
+
+  if (rows.length === 0) {
+    showMessage("rekapMessage", "Tidak ada data rekap yang cocok.", "error")
+  } else {
+    showMessage("rekapMessage", `${rows.length} baris rekap berhasil dihitung.`)
+  }
 }
   function parseWithdraw() {
   const inputEl = $("withdrawInput")
