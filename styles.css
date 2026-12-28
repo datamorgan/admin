@@ -1782,16 +1782,21 @@
       font-size: 12px;
       font-weight: 700;
       opacity: 0;
-      transition: 0.25s ease;
-      z-index: 400;
+      visibility: hidden;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      z-index: 9999;
       pointer-events: none;
       box-shadow: 0 0 15px rgba(0, 191, 255, 0.4);
       display: grid;
       gap: 2px;
+      max-width: min(92vw, 420px);
+      text-align: center;
+      word-break: break-word;
     }
 
     .pola-toast.show {
       opacity: 1;
+      visibility: visible;
       transform: translateX(-50%) translateY(0);
     }
 
@@ -1803,6 +1808,26 @@
     .pola-toast .t-info {
       font-size: 10.5px;
       opacity: 0.85;
+    }
+
+    .pola-toast.prag {
+      border-color: #ff5f6d;
+      box-shadow: 0 0 18px rgba(255, 95, 109, 0.45);
+    }
+
+    .pola-toast.idn {
+      border-color: #ffc371;
+      box-shadow: 0 0 18px rgba(255, 195, 113, 0.45);
+    }
+
+    .pola-toast.pgs {
+      border-color: #4facfe;
+      box-shadow: 0 0 18px rgba(79, 172, 254, 0.45);
+    }
+
+    .pola-toast.man {
+      border-color: #a78bfa;
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.45);
     }
 
     .manual-input-row {
@@ -1870,14 +1895,19 @@
       font-size: 11.5px;
       font-weight: 700;
       opacity: 0;
-      transition: 0.25s ease;
-      z-index: 300;
+      visibility: hidden;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      z-index: 9998;
       pointer-events: none;
       box-shadow: 0 0 15px rgba(0, 191, 255, 0.4);
+      max-width: min(92vw, 420px);
+      text-align: center;
+      word-break: break-word;
     }
 
     .toast-global.show {
       opacity: 1;
+      visibility: visible;
       transform: translateX(-50%) translateY(0);
     }
 
