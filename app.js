@@ -378,6 +378,15 @@ function showMessage(slotId, text, type = "success") {
   }, 3200)
 }
 
+function showGlobalToast(text) {
+  const t = document.getElementById("toastGlobal")
+  if (!t) return
+  t.textContent = text
+  t.classList.add("show")
+  clearTimeout(t._tt)
+  t._tt = setTimeout(() => t.classList.remove("show"), 1800)
+}
+
 function formatNumber(value) {
   const numeric = parseAmount(value)
   // Untuk tampilan Total Nominal: pakai koma (,) dan tanpa desimal/titik.
