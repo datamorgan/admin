@@ -116,6 +116,13 @@ function bootApp() {
   $("cekProsesBtn")?.addEventListener("click", cekProses)
   $("cekCopyBtn")?.addEventListener("click", cekCopy)
   $("cekClearBtn")?.addEventListener("click", cekClear)
+  $("cekFilterSelisih")?.addEventListener("change", () => {
+    if (cekState.rows.length) {
+      const onlySelisih = $("cekFilterSelisih").checked
+      const filtered = onlySelisih ? cekState.rows.filter((r) => r.selisih !== 0) : cekState.rows
+      renderCek(filtered, cekState.unique)
+    }
+  })
 
   // REKAP USER
   $("renderRekapBtn")?.addEventListener("click", renderRekapUser)
@@ -2438,32 +2445,42 @@ function cekProses() {
   const totalDup = hasil.filter((r) => r.status === "Duplikat").length
   const totalSalah = hasil.filter((r) => r.status === "SALAH").length
 
+  const totalSelisihCount = hasil.filter((r) => r.selisih !== 0).length
+
   $("cekStats").innerHTML = `
     <div class="stat"><span>Total Baris</span><strong>${hasil.length}</strong></div>
-    <div class="stat"><span>Total Duplikat</span><strong>${totalDup}</strong></div>
-    <div class="stat"><span>Total SALAH</span><strong>${totalSalah}</strong></div>
-    <div class="stat"><span>Total Selisih</span><strong>Rp ${formatNumber(totalSelisih)}</strong></div>
+    <div class="stat"><span>Selisih</span><strong style="color:#ff4444;">${totalSelisihCount}</strong></div>
+    <div class="stat"><span>Duplikat</span><strong style="color:#facc15;">${totalDup}</strong></div>
+    <div class="stat"><span>Total Selisih</span><strong style="color:#ff4444;">Rp ${formatNumber(totalSelisih)}</strong></div>
   `
 
   $("cekResultCard").classList.remove("hidden")
-  showMessage("cekMessage", `${hasil.length} baris selesai dicek.`, "success")
+  showMessage("cekMessage", `${hasil.length} baris selesai dicek. ${totalSelisihCount} selisih!`, totalSelisihCount > 0 ? "error" : "success")
 }
 
 function renderCek(rows, unique) {
   const tbody = $("cekTableBody")
   if (tbody) {
     tbody.innerHTML = rows
-      .map(
-        (r) => `<tr>
+      .map((r) => {
+        const isSelisih = r.selisih !== 0
+        const isDup = r.status === "Duplikat"
+        const rowBg = isSelisih ? "background:rgba(255,68,68,0.12);" : ""
+        const selisihColor = isSelisih ? "#ff4444" : "#4ade80"
+        const statusText = isSelisih ? "❌ SELISIH" : isDup ? "⚠️ DUPLIKAT" : "✅ OK"
+        const statusBg = isSelisih ? "#ff444433" : isDup ? "#facc1533" : "#4ade8033"
+        const statusColor = isSelisih ? "#ff4444" : isDup ? "#facc15" : "#4ade80"
+
+        return `<tr style="${rowBg}">
           <td>${r.no}</td>
           <td>${escapeHtml(r.docUser)}</td>
           <td style="font-weight:700;">${escapeHtml(formatNumber(r.docNominal))}</td>
           <td>${escapeHtml(r.adminUser)}</td>
           <td>${escapeHtml(formatNumber(r.adminNominal))}</td>
-          <td style="font-weight:700;color:${r.selisih === 0 ? "#4ade80" : r.selisih > 0 ? "#facc15" : "#ff4444"};">${formatNumber(r.selisih)}</td>
-          <td><span style="padding:2px 8px;border-radius:4px;font-weight:700;background:${r.status === "Duplikat" ? "#facc1533" : "#ff444433"};color:${r.status === "Duplikat" ? "#facc15" : "#ff4444"};">${escapeHtml(r.status)}</span></td>
+          <td style="font-weight:800;color:${selisihColor};">${formatNumber(r.selisih)}</td>
+          <td><span style="padding:2px 8px;border-radius:4px;font-weight:700;background:${statusBg};color:${statusColor};">${statusText}</span></td>
         </tr>`
-      )
+      })
       .join("")
   }
 
