@@ -2359,20 +2359,169 @@ function parseTabularData(text) {
   if (!normalized) return []
   const lines = normalized.split("\n").filter((l) => l.trim().length > 0)
 
-  if (lines.some((l) => l.includes("\t"))) {
-    return lines.map((l) => l.split("\t").map((c) => c.trim()))
-  }
+  // Per-baris: deteksi delimiter sendiri (TAB, koma, atau spasi)
+  return lines.map((line) => {
+    const trimmed = line.trim()
 
-  if (lines.some((l) => l.includes(",")) && !lines.some((l) => /\d,\d{3}/.test(l))) {
-    return parseCsv(normalized)
-  }
+    // 1) Tab dulu (paling akurat buat paste dari spreadsheet)
+    if (trimmed.includes("\t")) {
+      return trimmed.split("\t").map((c) => c.trim()).filter((c) => c.length > 0)
+    }
 
-  return lines.map((l) => {
-    const trimmed = l.trim()
+    // 2) Koma (tapi hati-hati angka ribuan 51,187)
+    if (trimmed.includes(",") && !/\d,\d{3}/.test(trimmed)) {
+      return trimmed.split(",").map((c) => c.trim()).filter((c) => c.length > 0)
+    }
+
+    // 3) Spasi — pisahin [teks user] [spasi] [angka]
     const match = trimmed.match(/^(.+?)\s+([0-9][0-9.,]*)$/)
     if (match) {
       return [match[1].trim(), match[2].trim()]
     }
+
+    // 4) Fallback: split per spasi
+    return trimmed.split(/\s+/).filter((c) => c.length > 0)
+  })
+}
+
+function cekProses() {
+  const adminText = ($("cekAdminInput")?.value || "").trim()
+  const docText = ($("cekDocInput")?.value || "").trim()
+
+  if (!adminText || !docText) {
+    showMessage("cekMessage", "Isi data ADMIN dan DOC dulu bro!", "error")
+    return
+  }
+
+  const adminRowsRaw = parseTabularData(adminText)
+  const docRowsRaw = parseTabularData(docText)
+
+  // Filter header kalau ada
+  const adminRows = adminRowsRaw.filter((r) => {
+    const first = String(r[0] || "").toLowerCase()
+    return !(first.includes("user id") || first.includes("userid"))
+  })
+  const docRows = docRowsRaw.filter((r) => {
+    const first = String(r[0] || "").toLowerCase()
+    return !(first.includes("user id") || first.includes("userid"))
+  })
+
+  // Helper: ambil angka nominal dari array kolom (scan dari belakang)
+  const extractNominal = (r) => {
+    for (let i = r.length - 1; i >= 1; i--) {
+      const raw = String(r[i] || "").trim()
+      if (!raw) continue
+      if (/^[0-9][0-9.,]*$/.test(raw)) {
+        const val = parseAmount(raw)
+        if (val > 0) return val
+      }
+    }
+    return 0
+  }
+
+  // ADMIN MAP
+  const adminMap = new Map()
+  adminRows.forEach((r) => {
+    const user = String(r[0] || "").trim().toLowerCase()
+    if (!user) return
+    const nominal = extractNominal(r)
+    adminMap.set(user, { user: r[0], bank: r[1] || "", nominal })
+  })
+
+  // DOC LIST
+  const docList = docRows
+    .map((r) => {
+      const user = String(r[0] || "").trim()
+      const nominal = extractNominal(r)
+      return { user, nominal }
+    })
+    .filter((r) => r.user && r.nominal)
+
+  // Hitung duplikat nominal DOC
+  const nominalCount = new Map()
+  docList.forEach((r) => {
+    const key = `${r.nominal}`
+    nominalCount.set(key, (nominalCount.get(key) || 0) + 1)
+  })
+
+  // Bandingin DOC vs ADMIN per USER ID
+  const hasil = docList.map((doc, idx) => {
+    const admin = adminMap.get(doc.user.toLowerCase())
+    const adminNominal = admin?.nominal ?? 0
+    const selisih = doc.nominal - adminNominal
+    const isDup = (nominalCount.get(`${doc.nominal}`) || 0) > 1
+
+    let status = "OK"
+    if (!admin || selisih !== 0) {
+      status = "SELISIH"
+    } else if (isDup) {
+      status = "Duplikat"
+    }
+
+    return {
+      no: idx + 1,
+      docUser: doc.user,
+      docNominal: doc.nominal,
+      adminUser: admin?.user || "-",
+      adminNominal,
+      selisih,
+      status,
+    }
+  })
+
+  // Unique DOC by nominal
+  const uniqueMap = new Map()
+  docList.forEach((r) => {
+    if (!uniqueMap.has(`${r.nominal}`)) uniqueMap.set(`${r.nominal}`, r)
+  })
+  const uniqueList = Array.from(uniqueMap.values())
+
+  cekState.rows = hasil
+  cekState.unique = uniqueList
+
+  renderCek(hasil, uniqueList)
+
+  const totalSelisih = hasil.reduce((s, r) => s + Math.abs(r.selisih), 0)
+  const totalSelisihCount = hasil.filter((r) => r.selisih !== 0 || r.status === "SELISIH").length
+  const totalDup = hasil.filter((r) => r.status === "Duplikat").length
+
+  $("cekStats").innerHTML = `
+    <div class="stat"><span>Total Baris</span><strong>${hasil.length}</strong></div>
+    <div class="stat"><span>Selisih</span><strong style="color:#ff4444;">${totalSelisihCount}</strong></div>
+    <div class="stat"><span>Duplikat</span><strong style="color:#facc15;">${totalDup}</strong></div>
+    <div class="stat"><span>Total Selisih</span><strong style="color:#ff4444;">Rp ${formatNumber(totalSelisih)}</strong></div>
+  `
+
+  $("cekResultCard").classList.remove("hidden")
+  showMessage(
+    "cekMessage",
+    `${hasil.length} baris selesai dicek. ${totalSelisihCount} selisih!`,
+    totalSelisihCount > 0 ? "error" : "success"
+  )
+}
+
+  // Coba pecah berdasarkan TAB dulu, tapi setiap baris harus punya minimal 2 sel valid
+  if (lines.some((l) => l.includes("\t"))) {
+    return lines.map((l) => {
+      const parts = l.split("\t").map((c) => c.trim()).filter((c) => c.length > 0)
+      return parts
+    })
+  }
+
+  // CSV (koma), tapi hindari angka ribuan (mis. 51,187)
+  if (lines.some((l) => l.includes(",")) && !lines.some((l) => /\d,\d{3}/.test(l))) {
+    return parseCsv(normalized)
+  }
+
+  // Fallback: pisahkan nama di depan dan angka nominal di belakang
+  return lines.map((l) => {
+    const trimmed = l.trim()
+    // Cari pola: [teks user] [spasi] [angka]
+    const match = trimmed.match(/^(.+?)\s+([0-9][0-9.,]*)$/)
+    if (match) {
+      return [match[1].trim(), match[2].trim()]
+    }
+    // Kalau gak ketemu pola, split per spasi
     return trimmed.split(/\s+/)
   })
 }
@@ -2404,18 +2553,14 @@ function cekProses() {
     const user = String(r[0] || "").trim().toLowerCase()
     if (!user) return
 
+    // Cari angka nominal di kolom mana pun (scan dari belakang)
     let nominal = 0
-    if (r.length >= 4) {
-      nominal = parseAmount(r[2] || "")
-    } else if (r.length === 3) {
-      nominal = parseAmount(r[1] || r[2] || "")
-    } else {
-      nominal = parseAmount(r[1] || "")
-    }
-
-    if (!nominal) {
-      for (let i = 1; i < r.length; i++) {
-        const val = parseAmount(r[i] || "")
+    for (let i = r.length - 1; i >= 1; i--) {
+      const raw = String(r[i] || "").trim()
+      if (!raw) continue
+      // Cek apakah isinya angka (boleh ada koma ribuan / titik desimal)
+      if (/^[0-9][0-9.,]*$/.test(raw)) {
+        const val = parseAmount(raw)
         if (val > 0) {
           nominal = val
           break
@@ -2430,16 +2575,21 @@ function cekProses() {
   const docList = docRows
     .map((r) => {
       const user = String(r[0] || "").trim()
-      let nominal = parseAmount(r[1] || "")
-      if (!nominal) {
-        for (let i = 1; i < r.length; i++) {
-          const val = parseAmount(r[i] || "")
+      let nominal = 0
+
+      // Scan dari belakang cari angka
+      for (let i = r.length - 1; i >= 1; i--) {
+        const raw = String(r[i] || "").trim()
+        if (!raw) continue
+        if (/^[0-9][0-9.,]*$/.test(raw)) {
+          const val = parseAmount(raw)
           if (val > 0) {
             nominal = val
             break
           }
         }
       }
+
       return { user, nominal }
     })
     .filter((r) => r.user && r.nominal)
