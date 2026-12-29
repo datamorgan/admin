@@ -98,6 +98,10 @@
             <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="rekap" checked />
             <span>REKAP USER</span>
           </label>
+          <label class="menu-toggle-row">
+            <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="rumus" checked />
+            <span>RUMUS</span>
+          </label>
         </div>
       </div>
 
@@ -115,6 +119,7 @@
         <button class="nav-btn" data-tab="prediksi" data-full-label="PREDIKSI" data-short-label="PRD">PREDIKSI</button>
         <button class="nav-btn" data-tab="pola" data-full-label="POLA GACOR" data-short-label="POLA">POLA GACOR</button>
         <button class="nav-btn" data-tab="rekap" data-full-label="REKAP USER" data-short-label="REKAP">REKAP USER</button>
+        <button class="nav-btn" data-tab="rumus" data-full-label="RUMUS" data-short-label="RM">RUMUS</button>
       </nav>
 
       <div class="sidebar-controls">
@@ -757,6 +762,29 @@
                 </tr>
               </thead>
               <tbody id="rekapTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="rumus-panel">
+        <div class="card glass">
+          <div class="actions" style="margin-bottom:10px;">
+            <button class="btn primary" id="fetchRumusBtn">FETCH RUMUS</button>
+            <button class="btn success" id="refreshRumusBtn">REFRESH</button>
+            <button class="btn success" id="copyRumusBtn">COPY ALL</button>
+            <button class="btn danger text-red" id="clearRumusBtn">CLEAR</button>
+          </div>
+          <input id="rumusSearch" class="filter-input" placeholder="Cari rumus..." autocomplete="off" />
+          <div id="rumusMessage" class="message-slot"></div>
+        </div>
+
+        <div class="card glass hidden" id="rumusResultCard">
+          <div class="stats" id="rumusStats"></div>
+          <div class="table-wrap">
+            <table>
+              <thead id="rumusTableHead"></thead>
+              <tbody id="rumusTableBody"></tbody>
             </table>
           </div>
         </div>
