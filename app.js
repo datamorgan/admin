@@ -110,6 +110,11 @@ function bootApp() {
   $("clearRumusBtn")?.addEventListener("click", clearRumus)
   $("rumusSearch")?.addEventListener("input", filterRumus)
 
+    // CEKNYA
+  $("cekProsesBtn")?.addEventListener("click", cekProses)
+  $("cekCopyBtn")?.addEventListener("click", cekCopy)
+  $("cekClearBtn")?.addEventListener("click", cekClear)
+
   // REKAP USER
   $("renderRekapBtn")?.addEventListener("click", renderRekapUser)
   $("copyRekapBtn")?.addEventListener("click", () => {
@@ -2327,4 +2332,164 @@ function clearRumus() {
   $("rumusStats") && ($("rumusStats").innerHTML = "");
   $("rumusResultCard")?.classList.add("hidden");
   showMessage("rumusMessage", "Data rumus dibersihkan.", "success");
+}
+
+/* ============ CEKNYA (SELISIH & DUPLICATE) ============ */
+let cekState = { rows: [], unique: [] }
+
+function parseTabularData(text) {
+  const normalized = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim()
+  if (!normalized) return []
+  const lines = normalized.split("\n").filter((l) => l.trim().length > 0)
+  if (lines.some((l) => l.includes("\t"))) {
+    return lines.map((l) => l.split("\t").map((c) => c.trim()))
+  }
+  if (lines.some((l) => l.includes(","))) {
+    return parseCsv(normalized)
+  }
+  return lines.map((l) => l.split(/\s{2,}/).map((c) => c.trim()))
+}
+
+function cekProses() {
+  const adminText = ($("cekAdminInput")?.value || "").trim()
+  const docText = ($("cekDocInput")?.value || "").trim()
+
+  if (!adminText || !docText) {
+    showMessage("cekMessage", "Isi data ADMIN dan DOC dulu bro!", "error")
+    return
+  }
+
+  const adminRowsRaw = parseTabularData(adminText)
+  const docRowsRaw = parseTabularData(docText)
+
+  const adminRows = adminRowsRaw.filter((r) => {
+    const first = String(r[0] || "").toLowerCase()
+    return !(first.includes("user id") || first.includes("userid"))
+  })
+  const docRows = docRowsRaw.filter((r) => {
+    const first = String(r[0] || "").toLowerCase()
+    return !(first.includes("user id") || first.includes("userid"))
+  })
+
+  // ADMIN: [user, bank, nominal, nama]
+  const adminMap = new Map()
+  adminRows.forEach((r) => {
+    const user = String(r[0] || "").trim().toLowerCase()
+    const nominal = parseAmount(r[2] || "")
+    if (user) adminMap.set(user, { user: r[0], bank: r[1] || "", nominal })
+  })
+
+  // DOC: [user, nominal]
+  const docList = docRows
+    .map((r) => {
+      const user = String(r[0] || "").trim()
+      const nominal = parseAmount(r[1] || "")
+      return { user, nominal }
+    })
+    .filter((r) => r.user && r.nominal)
+
+  // Cek duplicate nominal DOC
+  const nominalCount = new Map()
+  docList.forEach((r) => {
+    const key = `${r.nominal}`
+    nominalCount.set(key, (nominalCount.get(key) || 0) + 1)
+  })
+
+  const hasil = docList.map((doc, idx) => {
+    const admin = adminMap.get(doc.user.toLowerCase())
+    const adminNominal = admin?.nominal ?? 0
+    const selisih = doc.nominal - adminNominal
+    const dup = (nominalCount.get(`${doc.nominal}`) || 0) > 1 ? "Duplikat" : "SALAH"
+
+    return {
+      no: idx + 1,
+      docUser: doc.user,
+      docNominal: doc.nominal,
+      adminUser: admin?.user || "-",
+      adminNominal,
+      selisih,
+      status: dup,
+    }
+  })
+
+  // Unique DOC by nominal
+  const uniqueMap = new Map()
+  docList.forEach((r) => {
+    if (!uniqueMap.has(`${r.nominal}`)) uniqueMap.set(`${r.nominal}`, r)
+  })
+  const uniqueList = Array.from(uniqueMap.values())
+
+  cekState.rows = hasil
+  cekState.unique = uniqueList
+
+  renderCek(hasil, uniqueList)
+
+  const totalSelisih = hasil.reduce((s, r) => s + Math.abs(r.selisih), 0)
+  const totalDup = hasil.filter((r) => r.status === "Duplikat").length
+  const totalSalah = hasil.filter((r) => r.status === "SALAH").length
+
+  $("cekStats").innerHTML = `
+    <div class="stat"><span>Total Baris</span><strong>${hasil.length}</strong></div>
+    <div class="stat"><span>Total Duplikat</span><strong>${totalDup}</strong></div>
+    <div class="stat"><span>Total SALAH</span><strong>${totalSalah}</strong></div>
+    <div class="stat"><span>Total Selisih</span><strong>Rp ${formatNumber(totalSelisih)}</strong></div>
+  `
+
+  $("cekResultCard").classList.remove("hidden")
+  showMessage("cekMessage", `${hasil.length} baris selesai dicek.`, "success")
+}
+
+function renderCek(rows, unique) {
+  const tbody = $("cekTableBody")
+  if (tbody) {
+    tbody.innerHTML = rows
+      .map(
+        (r) => `<tr>
+          <td>${r.no}</td>
+          <td>${escapeHtml(r.docUser)}</td>
+          <td style="font-weight:700;">${escapeHtml(formatNumber(r.docNominal))}</td>
+          <td>${escapeHtml(r.adminUser)}</td>
+          <td>${escapeHtml(formatNumber(r.adminNominal))}</td>
+          <td style="font-weight:700;color:${r.selisih === 0 ? "#4ade80" : r.selisih > 0 ? "#facc15" : "#ff4444"};">${formatNumber(r.selisih)}</td>
+          <td><span style="padding:2px 8px;border-radius:4px;font-weight:700;background:${r.status === "Duplikat" ? "#facc1533" : "#ff444433"};color:${r.status === "Duplikat" ? "#facc15" : "#ff4444"};">${escapeHtml(r.status)}</span></td>
+        </tr>`
+      )
+      .join("")
+  }
+
+  const ubody = $("cekUnikTableBody")
+  if (ubody) {
+    ubody.innerHTML = unique
+      .map(
+        (r, i) => `<tr>
+          <td>${i + 1}</td>
+          <td>${escapeHtml(r.user)}</td>
+          <td style="font-weight:700;">${escapeHtml(formatNumber(r.nominal))}</td>
+        </tr>`
+      )
+      .join("")
+  }
+}
+
+function cekCopy() {
+  if (!cekState.rows.length) {
+    showMessage("cekMessage", "Belum ada hasil untuk disalin.", "error")
+    return
+  }
+  const lines = ["NO\tUSER DOC\tNOMINAL DOC\tUSER ADMIN\tNOMINAL ADMIN\tSELISIH\tSTATUS"]
+  cekState.rows.forEach((r) => {
+    lines.push(`${r.no}\t${r.docUser}\t${r.docNominal}\t${r.adminUser}\t${r.adminNominal}\t${r.selisih}\t${r.status}`)
+  })
+  copyText(lines.join("\n"), "cekMessage")
+}
+
+function cekClear() {
+  cekState = { rows: [], unique: [] }
+  if ($("cekAdminInput")) $("cekAdminInput").value = ""
+  if ($("cekDocInput")) $("cekDocInput").value = ""
+  if ($("cekTableBody")) $("cekTableBody").innerHTML = ""
+  if ($("cekUnikTableBody")) $("cekUnikTableBody").innerHTML = ""
+  $("cekStats") && ($("cekStats").innerHTML = "")
+  $("cekResultCard")?.classList.add("hidden")
+  showMessage("cekMessage", "Data dibersihkan.", "success")
 }
