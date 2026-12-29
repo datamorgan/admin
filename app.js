@@ -20,13 +20,15 @@ const $ = (id) => document.getElementById(id)
 
 /* ===== INIT (AMAN & URUT) ===== */
 function bootApp() {
-  initLoginGate()
-  initInteractionGuards()
-  initSidebarState()
-  initTheme()
-  initAccentColor()
-  initMenuVisibility()
-  initSettingsPanel()
+  try {
+    initLoginGate()
+    initInteractionGuards()
+    initSidebarState()
+    initTheme()
+    initAccentColor()
+    initMenuVisibility()
+    initSettingsPanel()
+    initPrediksiEvents()
 
   document.querySelectorAll(".nav-btn").forEach((button) => {
     button.addEventListener("click", () => switchTab(button.dataset.tab))
@@ -137,6 +139,9 @@ function bootApp() {
   document.querySelectorAll("[data-sort-table]").forEach((header) => {
     header.addEventListener("click", () => sortTable(header.dataset.sortTable, header.dataset.sortKey))
   })
+  } catch (err) {
+    console.error("bootApp error:", err)
+  }
 }
 
 if (document.readyState === "loading") {
@@ -1951,9 +1956,15 @@ function predPilihKategori(kategori) {
   if ($("predInDigit")) $("predInDigit").placeholder = "Masukkan maksimal 6 digit...";
 }
 
-$("predInDigit")?.addEventListener("input", function () {
-  if (this.value.length > 6) this.value = this.value.slice(0, 6);
-});
+function initPrediksiEvents() {
+  $("predInDigit")?.addEventListener("input", function () {
+    if (this.value.length > 6) this.value = this.value.slice(0, 6);
+  });
+  $("predSelBesar")?.addEventListener("change", () => predPilihKategori("besar"));
+  $("predSel5D")?.addEventListener("change", () => predPilihKategori("5d"));
+  $("predSelLain")?.addEventListener("change", () => predPilihKategori("lain"));
+  $("predGenerateBtn")?.addEventListener("click", predGenerateVisual);
+}
 
 function predGenerateVisual() {
   const val = $("predInDigit").value.trim();
@@ -2004,11 +2015,6 @@ function predGenerateVisual() {
 
   navigator.clipboard.writeText(text).catch(() => {});
 }
-
-$("predSelBesar")?.addEventListener("change", () => predPilihKategori("besar"));
-$("predSel5D")?.addEventListener("change", () => predPilihKategori("5d"));
-$("predSelLain")?.addEventListener("change", () => predPilihKategori("lain"));
-$("predGenerateBtn")?.addEventListener("click", predGenerateVisual);
 
 /* ============ POLA GACOR ============ */
 const providers = [
@@ -2200,7 +2206,11 @@ function renderPola() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderPola();
+  try {
+    renderPola();
+  } catch (err) {
+    console.error("renderPola error:", err);
+  }
 });	
 
 /* ============ RUMUS SPREADSHEET ============ */
@@ -2493,3 +2503,10 @@ function cekClear() {
   $("cekResultCard")?.classList.add("hidden")
   showMessage("cekMessage", "Data dibersihkan.", "success")
 }
+
+/* Fallback global biar inline onclick jalan */
+window.cekProses = cekProses
+window.cekCopy = cekCopy
+window.cekClear = cekClear
+
+console.log("CEKNYA buttons:", $("cekProsesBtn"), $("cekCopyBtn"), $("cekClearBtn"))
