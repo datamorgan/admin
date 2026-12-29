@@ -102,6 +102,10 @@
             <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="rumus" checked />
             <span>RUMUS</span>
           </label>
+          <label class="menu-toggle-row">
+            <input type="checkbox" class="menu-visibility-toggle" data-menu-tab="ceknya" checked />
+            <span>CEKNYA</span>
+          </label>
         </div>
       </div>
 
@@ -120,6 +124,7 @@
         <button class="nav-btn" data-tab="pola" data-full-label="POLA GACOR" data-short-label="POLA">POLA GACOR</button>
         <button class="nav-btn" data-tab="rekap" data-full-label="REKAP USER" data-short-label="REKAP">REKAP USER</button>
         <button class="nav-btn" data-tab="rumus" data-full-label="RUMUS" data-short-label="RM">RUMUS</button>
+        <button class="nav-btn" data-tab="ceknya" data-full-label="CEKNYA" data-short-label="CEK">CEKNYA</button>
       </nav>
 
       <div class="sidebar-controls">
@@ -786,6 +791,76 @@
               <thead id="rumusTableHead"></thead>
               <tbody id="rumusTableBody"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="ceknya-panel">
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <h3>CEKNYA &gt;&gt;&gt;</h3>
+              <p>Cek selisih &amp; duplicate antara ADMIN dan DOC.</p>
+            </div>
+          </div>
+
+          <div class="compare-input-grid">
+            <article class="compare-input-card">
+              <div class="section-head compact"><div><h3>ADMIN</h3></div></div>
+              <textarea id="cekAdminInput" class="textarea small compare-textarea"
+                placeholder="USER ID&#9;BANK TUJUAN&#9;NOMINAL&#9;NAMA ADMIN&#10;1&#9;BCA&#9;10000&#9;Budi"></textarea>
+            </article>
+
+            <article class="compare-input-card">
+              <div class="section-head compact"><div><h3>DOC</h3></div></div>
+              <textarea id="cekDocInput" class="textarea small compare-textarea"
+                placeholder="USER ID&#9;NOMINAL&#10;1&#9;10000"></textarea>
+            </article>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="cekProsesBtn">CEK SELISIH &amp; DUPLICATE</button>
+            <button class="btn success" id="cekCopyBtn">COPY HASIL</button>
+            <button class="btn danger text-red" id="cekClearBtn">CLEAR ALL</button>
+          </div>
+
+          <div id="cekMessage" class="message-slot"></div>
+        </div>
+
+        <div class="card glass hidden" id="cekResultCard">
+          <div class="stats" id="cekStats"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>USER ID (DOC)</th>
+                  <th>NOMINAL DOC</th>
+                  <th>USER ID (ADMIN)</th>
+                  <th>NOMINAL ADMIN</th>
+                  <th>SELISIH</th>
+                  <th>STATUS DUPLICATE</th>
+                </tr>
+              </thead>
+              <tbody id="cekTableBody"></tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:20px;">
+            <h4 style="margin-bottom:10px;">DATA UNIK DOC (UNIQUE)</h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>USER ID</th>
+                    <th>NOMINAL</th>
+                  </tr>
+                </thead>
+                <tbody id="cekUnikTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
