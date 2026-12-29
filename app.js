@@ -2358,13 +2358,23 @@ function parseTabularData(text) {
   const normalized = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim()
   if (!normalized) return []
   const lines = normalized.split("\n").filter((l) => l.trim().length > 0)
+
   if (lines.some((l) => l.includes("\t"))) {
     return lines.map((l) => l.split("\t").map((c) => c.trim()))
   }
-  if (lines.some((l) => l.includes(","))) {
+
+  if (lines.some((l) => l.includes(",")) && !lines.some((l) => /\d,\d{3}/.test(l))) {
     return parseCsv(normalized)
   }
-  return lines.map((l) => l.split(/\s{2,}/).map((c) => c.trim()))
+
+  return lines.map((l) => {
+    const trimmed = l.trim()
+    const match = trimmed.match(/^(.+?)\s+([0-9][0-9.,]*)$/)
+    if (match) {
+      return [match[1].trim(), match[2].trim()]
+    }
+    return trimmed.split(/\s+/)
+  })
 }
 
 function cekProses() {
@@ -2388,26 +2398,21 @@ function cekProses() {
     return !(first.includes("user id") || first.includes("userid"))
   })
 
-  // ADMIN: auto-detect kolom nominal (support 2 kolom / 4 kolom)
+  // ADMIN: ambil username + nominal dari angka di kolom
   const adminMap = new Map()
   adminRows.forEach((r) => {
     const user = String(r[0] || "").trim().toLowerCase()
     if (!user) return
 
-    // Cari kolom yang isinya angka nominal (bukan teks bank/nama)
     let nominal = 0
     if (r.length >= 4) {
-      // Format lengkap: USER ID | BANK | NOMINAL | NAMA
       nominal = parseAmount(r[2] || "")
     } else if (r.length === 3) {
-      // Format 3 kolom: USER ID | NOMINAL | NAMA (atau BANK | NOMINAL)
       nominal = parseAmount(r[1] || r[2] || "")
     } else {
-      // Format 2 kolom: USER ID | NOMINAL
       nominal = parseAmount(r[1] || "")
     }
 
-    // Kalau nominal masih 0, coba scan semua kolom cari angka > 0
     if (!nominal) {
       for (let i = 1; i < r.length; i++) {
         const val = parseAmount(r[i] || "")
@@ -2421,35 +2426,44 @@ function cekProses() {
     adminMap.set(user, { user: r[0], bank: r[1] || "", nominal })
   })
 
-  // DOC: [user, nominal]
+  // DOC: ambil username + nominal
   const docList = docRows
     .map((r) => {
       const user = String(r[0] || "").trim()
-      const nominal = parseAmount(r[1] || "")
+      let nominal = parseAmount(r[1] || "")
+      if (!nominal) {
+        for (let i = 1; i < r.length; i++) {
+          const val = parseAmount(r[i] || "")
+          if (val > 0) {
+            nominal = val
+            break
+          }
+        }
+      }
       return { user, nominal }
     })
     .filter((r) => r.user && r.nominal)
 
-  // Cek duplicate nominal DOC (kalau nominal sama muncul lebih dari 1x)
+  // Hitung duplikat nominal DOC
   const nominalCount = new Map()
   docList.forEach((r) => {
     const key = `${r.nominal}`
     nominalCount.set(key, (nominalCount.get(key) || 0) + 1)
   })
 
+  // Bandingin DOC vs ADMIN per USER ID
   const hasil = docList.map((doc, idx) => {
     const admin = adminMap.get(doc.user.toLowerCase())
     const adminNominal = admin?.nominal ?? 0
     const selisih = doc.nominal - adminNominal
     const isDup = (nominalCount.get(`${doc.nominal}`) || 0) > 1
 
-    // Status:
-    // - SELISIH kalau nominal DOC != nominal ADMIN (atau admin gak ketemu)
-    // - DUPLIKAT kalau nominal DOC muncul lebih dari 1x
-    // - OK kalau sama & gak duplikat
     let status = "OK"
-    if (selisih !== 0 || !admin) status = "SELISIH"
-    else if (isDup) status = "Duplikat"
+    if (!admin || selisih !== 0) {
+      status = "SELISIH"
+    } else if (isDup) {
+      status = "Duplikat"
+    }
 
     return {
       no: idx + 1,
@@ -2477,9 +2491,6 @@ function cekProses() {
   const totalSelisih = hasil.reduce((s, r) => s + Math.abs(r.selisih), 0)
   const totalSelisihCount = hasil.filter((r) => r.selisih !== 0 || r.status === "SELISIH").length
   const totalDup = hasil.filter((r) => r.status === "Duplikat").length
-  const totalOk = hasil.filter((r) => r.status === "OK").length
-
-  const totalSelisihCount = hasil.filter((r) => r.selisih !== 0).length
 
   $("cekStats").innerHTML = `
     <div class="stat"><span>Total Baris</span><strong>${hasil.length}</strong></div>
@@ -2489,7 +2500,11 @@ function cekProses() {
   `
 
   $("cekResultCard").classList.remove("hidden")
-  showMessage("cekMessage", `${hasil.length} baris selesai dicek. ${totalSelisihCount} selisih!`, totalSelisihCount > 0 ? "error" : "success")
+  showMessage(
+    "cekMessage",
+    `${hasil.length} baris selesai dicek. ${totalSelisihCount} selisih!`,
+    totalSelisihCount > 0 ? "error" : "success"
+  )
 }
 
 function renderCek(rows, unique) {
@@ -2499,7 +2514,6 @@ function renderCek(rows, unique) {
       .map((r) => {
         const isSelisih = r.status === "SELISIH" || r.selisih !== 0
         const isDup = r.status === "Duplikat"
-        const isOk = !isSelisih && !isDup
         const rowBg = isSelisih ? "background:rgba(255,68,68,0.18);" : ""
         const selisihColor = isSelisih ? "#ff4444" : "#4ade80"
         const statusText = isSelisih ? "❌ SELISIH" : isDup ? "⚠️ DUPLIKAT" : "✅ OK"
@@ -2511,7 +2525,7 @@ function renderCek(rows, unique) {
           <td>${escapeHtml(r.docUser)}</td>
           <td style="font-weight:700;">${escapeHtml(formatNumber(r.docNominal))}</td>
           <td>${escapeHtml(r.adminUser)}</td>
-          <td>${escapeHtml(formatNumber(r.adminNominal))}</td>
+          <td style="font-weight:700;">${escapeHtml(formatNumber(r.adminNominal))}</td>
           <td style="font-weight:800;color:${selisihColor};">${formatNumber(r.selisih)}</td>
           <td><span style="padding:2px 8px;border-radius:4px;font-weight:700;background:${statusBg};color:${statusColor};">${statusText}</span></td>
         </tr>`
@@ -2560,5 +2574,3 @@ function cekClear() {
 window.cekProses = cekProses
 window.cekCopy = cekCopy
 window.cekClear = cekClear
-
-console.log("CEKNYA buttons:", $("cekProsesBtn"), $("cekCopyBtn"), $("cekClearBtn"))
