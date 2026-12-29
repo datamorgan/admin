@@ -2388,12 +2388,37 @@ function cekProses() {
     return !(first.includes("user id") || first.includes("userid"))
   })
 
-  // ADMIN: [user, bank, nominal, nama]
+  // ADMIN: auto-detect kolom nominal (support 2 kolom / 4 kolom)
   const adminMap = new Map()
   adminRows.forEach((r) => {
     const user = String(r[0] || "").trim().toLowerCase()
-    const nominal = parseAmount(r[2] || "")
-    if (user) adminMap.set(user, { user: r[0], bank: r[1] || "", nominal })
+    if (!user) return
+
+    // Cari kolom yang isinya angka nominal (bukan teks bank/nama)
+    let nominal = 0
+    if (r.length >= 4) {
+      // Format lengkap: USER ID | BANK | NOMINAL | NAMA
+      nominal = parseAmount(r[2] || "")
+    } else if (r.length === 3) {
+      // Format 3 kolom: USER ID | NOMINAL | NAMA (atau BANK | NOMINAL)
+      nominal = parseAmount(r[1] || r[2] || "")
+    } else {
+      // Format 2 kolom: USER ID | NOMINAL
+      nominal = parseAmount(r[1] || "")
+    }
+
+    // Kalau nominal masih 0, coba scan semua kolom cari angka > 0
+    if (!nominal) {
+      for (let i = 1; i < r.length; i++) {
+        const val = parseAmount(r[i] || "")
+        if (val > 0) {
+          nominal = val
+          break
+        }
+      }
+    }
+
+    adminMap.set(user, { user: r[0], bank: r[1] || "", nominal })
   })
 
   // DOC: [user, nominal]
@@ -2405,7 +2430,7 @@ function cekProses() {
     })
     .filter((r) => r.user && r.nominal)
 
-  // Cek duplicate nominal DOC
+  // Cek duplicate nominal DOC (kalau nominal sama muncul lebih dari 1x)
   const nominalCount = new Map()
   docList.forEach((r) => {
     const key = `${r.nominal}`
@@ -2416,7 +2441,15 @@ function cekProses() {
     const admin = adminMap.get(doc.user.toLowerCase())
     const adminNominal = admin?.nominal ?? 0
     const selisih = doc.nominal - adminNominal
-    const dup = (nominalCount.get(`${doc.nominal}`) || 0) > 1 ? "Duplikat" : "SALAH"
+    const isDup = (nominalCount.get(`${doc.nominal}`) || 0) > 1
+
+    // Status:
+    // - SELISIH kalau nominal DOC != nominal ADMIN (atau admin gak ketemu)
+    // - DUPLIKAT kalau nominal DOC muncul lebih dari 1x
+    // - OK kalau sama & gak duplikat
+    let status = "OK"
+    if (selisih !== 0 || !admin) status = "SELISIH"
+    else if (isDup) status = "Duplikat"
 
     return {
       no: idx + 1,
@@ -2425,7 +2458,7 @@ function cekProses() {
       adminUser: admin?.user || "-",
       adminNominal,
       selisih,
-      status: dup,
+      status,
     }
   })
 
@@ -2442,8 +2475,9 @@ function cekProses() {
   renderCek(hasil, uniqueList)
 
   const totalSelisih = hasil.reduce((s, r) => s + Math.abs(r.selisih), 0)
+  const totalSelisihCount = hasil.filter((r) => r.selisih !== 0 || r.status === "SELISIH").length
   const totalDup = hasil.filter((r) => r.status === "Duplikat").length
-  const totalSalah = hasil.filter((r) => r.status === "SALAH").length
+  const totalOk = hasil.filter((r) => r.status === "OK").length
 
   const totalSelisihCount = hasil.filter((r) => r.selisih !== 0).length
 
@@ -2463,12 +2497,13 @@ function renderCek(rows, unique) {
   if (tbody) {
     tbody.innerHTML = rows
       .map((r) => {
-        const isSelisih = r.selisih !== 0
+        const isSelisih = r.status === "SELISIH" || r.selisih !== 0
         const isDup = r.status === "Duplikat"
-        const rowBg = isSelisih ? "background:rgba(255,68,68,0.12);" : ""
+        const isOk = !isSelisih && !isDup
+        const rowBg = isSelisih ? "background:rgba(255,68,68,0.18);" : ""
         const selisihColor = isSelisih ? "#ff4444" : "#4ade80"
         const statusText = isSelisih ? "❌ SELISIH" : isDup ? "⚠️ DUPLIKAT" : "✅ OK"
-        const statusBg = isSelisih ? "#ff444433" : isDup ? "#facc1533" : "#4ade8033"
+        const statusBg = isSelisih ? "#ff444455" : isDup ? "#facc1533" : "#4ade8033"
         const statusColor = isSelisih ? "#ff4444" : isDup ? "#facc15" : "#4ade80"
 
         return `<tr style="${rowBg}">
