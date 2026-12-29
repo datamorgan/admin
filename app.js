@@ -103,6 +103,13 @@ function bootApp() {
   $("cashbackFile")?.addEventListener("change", handleCashbackFile)
   $("clearCashbackBtn")?.addEventListener("click", clearCashback)
 
+  // RUMUS SPREADSHEET (TAMBAHAN BARU)
+  $("fetchRumusBtn")?.addEventListener("click", fetchRumusFromSpreadsheet)
+  $("refreshRumusBtn")?.addEventListener("click", refreshRumus)
+  $("copyRumusBtn")?.addEventListener("click", copyAllRumus)
+  $("clearRumusBtn")?.addEventListener("click", clearRumus)
+  $("rumusSearch")?.addEventListener("input", filterRumus)
+
   // REKAP USER
   $("renderRekapBtn")?.addEventListener("click", renderRekapUser)
   $("copyRekapBtn")?.addEventListener("click", () => {
@@ -2190,3 +2197,134 @@ function renderPola() {
 document.addEventListener("DOMContentLoaded", () => {
   renderPola();
 });	
+
+/* ============ RUMUS SPREADSHEET ============ */
+const RUMUS_SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/ID_SPREADSHEET_LO/edit?usp=sharing";
+
+const rumusState = {
+  data: [],
+  filtered: [],
+  search: "",
+  loading: false,
+  error: null,
+};
+
+async function fetchRumusFromSpreadsheet() {
+  if (rumusState.loading) return;
+  rumusState.loading = true;
+  rumusState.error = null;
+  renderRumusLoading();
+
+  try {
+    const csvUrl = RUMUS_SPREADSHEET_URL.replace(/\/edit.*$/, "/export?format=csv");
+    const res = await fetch(csvUrl);
+    if (!res.ok) throw new Error("Gagal fetch spreadsheet");
+    const text = await res.text();
+    const rows = parseCsv(text);
+    if (rows.length < 2) throw new Error("Data spreadsheet kosong");
+
+    const headers = rows[0].map((h) => h.trim());
+    rumusState.data = rows.slice(1).map((row) => {
+      const obj = {};
+      headers.forEach((h, i) => {
+        obj[h] = (row[i] || "").trim();
+      });
+      return obj;
+    });
+    rumusState.filtered = [...rumusState.data];
+    renderRumusTable();
+  } catch (err) {
+    rumusState.error = err.message || "Gagal memuat data rumus";
+    renderRumusError();
+  } finally {
+    rumusState.loading = false;
+  }
+}
+
+function renderRumusLoading() {
+  const tbody = $("rumusTableBody");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;">⏳ Memuat data rumus...</td></tr>`;
+  }
+  $("rumusResultCard")?.classList.remove("hidden");
+}
+
+function renderRumusError() {
+  const tbody = $("rumusTableBody");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:#ff4444;">❌ ${escapeHtml(rumusState.error)}</td></tr>`;
+  }
+  $("rumusStats") && ($("rumusStats").innerHTML = "");
+  $("rumusResultCard")?.classList.remove("hidden");
+}
+
+function renderRumusTable() {
+  const tbody = $("rumusTableBody");
+  if (!tbody) return;
+
+  const data = rumusState.filtered;
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;">Tidak ada data rumus yang cocok.</td></tr>`;
+    $("rumusStats") && ($("rumusStats").innerHTML = "");
+    return;
+  }
+
+  const headers = Object.keys(data[0]);
+  tbody.innerHTML = data
+    .map((row) => {
+      const cells = headers.map((h) => `<td>${escapeHtml(row[h] ?? "")}</td>`).join("");
+      return `<tr>${cells}</tr>`;
+    })
+    .join("");
+
+  const statsEl = $("rumusStats");
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat"><span>Total Rumus</span><strong>${data.length}</strong></div>
+      <div class="stat"><span>Total Kolom</span><strong>${headers.length}</strong></div>
+    `;
+  }
+  $("rumusResultCard")?.classList.remove("hidden");
+}
+
+function filterRumus() {
+  const search = ($("rumusSearch")?.value || "").toLowerCase().trim();
+  rumusState.search = search;
+  if (!search) {
+    rumusState.filtered = [...rumusState.data];
+  } else {
+    rumusState.filtered = rumusState.data.filter((row) =>
+      Object.values(row).some((v) => String(v).toLowerCase().includes(search))
+    );
+  }
+  renderRumusTable();
+}
+
+function copyAllRumus() {
+  if (!rumusState.filtered.length) {
+    showMessage("rumusMessage", "Belum ada data rumus untuk disalin.", "error");
+    return;
+  }
+  const headers = Object.keys(rumusState.filtered[0]);
+  const text = [
+    headers.join("\t"),
+    ...rumusState.filtered.map((row) => headers.map((h) => row[h] ?? "").join("\t")),
+  ].join("\n");
+  copyText(text, "rumusMessage");
+}
+
+function refreshRumus() {
+  fetchRumusFromSpreadsheet();
+}
+
+function clearRumus() {
+  rumusState.data = [];
+  rumusState.filtered = [];
+  rumusState.error = null;
+  if ($("rumusSearch")) $("rumusSearch").value = "";
+  const tbody = $("rumusTableBody");
+  if (tbody) tbody.innerHTML = "";
+  $("rumusStats") && ($("rumusStats").innerHTML = "");
+  $("rumusResultCard")?.classList.add("hidden");
+  showMessage("rumusMessage", "Data rumus dibersihkan.", "success");
+}
